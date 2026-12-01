@@ -1,10 +1,10 @@
 {
   "product": "班务大屏集中版",
-  "version": "8.0.0-M8C",
-  "stage": "M8-C",
-  "baseCommit": "4b1b53b",
-  "builtAt": "2026-12-01T08:17:18.239Z",
-  "description": "本地闲置电脑集中式底座：版本契约+数据备份恢复+自愈隧道。基于 main@b1c2361 事件驱动同步版。",
+  "version": "8.0.0-M8D",
+  "stage": "M8-D",
+  "baseCommit": "ab1d335",
+  "builtAt": "2026-12-01T08:20:54.007Z",
+  "description": "集中式本地服务器完整交付：版本契约+备份恢复+自启+隧道自愈+账号安全+极简代理+V2全功能迁移+域名Host分班+运维台。",
   "features": {
     "versionContract": true,
     "autoBackup": true,

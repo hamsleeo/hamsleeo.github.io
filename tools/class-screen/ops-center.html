@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>班务大屏集中版 · 运维台</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  body{font-family:-apple-system,"Microsoft YaHei",sans-serif;background:#0f1724;color:#e8edf5;margin:0;padding:28px}
+  .wrap{max-width:1080px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 6px}.sub{color:#8b98ab;font-size:13px;margin-bottom:24px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+  .card{background:#182234;border:1px solid #25334a;border-radius:12px;padding:18px}
+  .card h3{margin:0 0 12px;font-size:14px;color:#9fb3cc;font-weight:600}
+  .stat{font-size:26px;font-weight:700;color:#5ee0a8}.stat.warn{color:#ffb454}
+  .row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #25334a;font-size:13px}
+  .row:last-child{border:0}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+  .on{background:#5ee0a8}.off{background:#ff6b6b}
+  button{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:9px 14px;font-size:13px;cursor:pointer;margin:4px 6px 4px 0}
+  button:hover{background:#1d4ed8}.danger{background:#b91c1c}.danger:hover{background:#991b1b}
+  .backup-item{font-size:12px;color:#9fb3cc;padding:4px 0;word-break:break-all}
+  .log{background:#0b1220;border-radius:8px;padding:12px;font-size:12px;color:#8b98ab;max-height:180px;overflow:auto;white-space:pre-wrap}
+  .hidden{display:none!important}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:10}
+  .modal-box{background:#182234;border:1px solid #334155;border-radius:12px;padding:24px;max-width:480px;width:90%}
+  .modal-box h3{margin-top:0}.modal-box input{width:100%;padding:9px;background:#0b1220;border:1px solid #334155;color:#e8edf5;border-radius:6px;margin:8px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>班务大屏集中版 · 运维台</h1>
+  <div class="sub" id="subInfo">加载中…</div>
+
+  <div class="grid">
+    <div class="card"><h3>版本</h3><div class="stat" id="version">—</div><div id="commit" class="sub" style="margin:8px 0 0"></div></div>
+    <div class="card"><h3>代理在线</h3><div class="stat" id="agentCount">—</div><div id="agentHint" class="sub" style="margin:8px 0 0"></div></div>
+    <div class="card"><h3>备份</h3><div class="stat" id="backupCount">—</div><div id="backupHint" class="sub" style="margin:8px 0 0"></div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:20px">
+    <h3>班级代理状态</h3>
+    <div id="agents">加载中…</div>
+  </div>
+
+  <div class="card" style="margin-bottom:20px">
+    <h3>快捷运维</h3>
+    <button onclick="doBackup()">立即备份</button>
+    <button class="danger" onclick="showRestore()">从备份恢复</button>
+    <div id="opResult" class="sub" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <h3>最近备份</h3>
+    <div id="backups"></div>
+  </div>
+</div>
+
+<div class="modal hidden" id="restoreModal">
+  <div class="modal-box">
+    <h3>从备份恢复数据</h3>
+    <p class="sub">恢复会覆盖当前 db.json。系统会先自动备份当前数据，可在列表中选择恢复点。</p>
+    <input id="restoreName" placeholder="输入备份文件名（见下方列表）">
+    <div style="margin-top:14px">
+      <button class="danger" onclick="doRestore()">确认恢复</button>
+      <button onclick="document.getElementById('restoreModal').classList.add('hidden')">取消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  function $(s){return document.querySelector(s)}
+  function token(){return localStorage.getItem('classScreenLocalToken')||''}
+  function api(path,opt){opt=opt||{};var h=Object.assign({'Authorization':'Bearer '+token()},opt.headers||{});
+    if(opt.body){h['Content-Type']='application/json'}
+    return fetch(path,Object.assign({headers:h},opt)).then(function(r){return r.json()})}
+
+  function boot(){
+    api('/api/ops/version').then(function(v){
+      if(!token()){
+        $('#subInfo').innerHTML='需要管理员登录。请先在 <a href="admin.html" style="color:#5ee0a8">班级管理中心</a> 用管理员账号登录，再返回本页。';
+        ['version','agentCount','backupCount'].forEach(function(id){$( '#'+id).textContent='—'});
+        $('#agents').textContent='请先登录';$('#backups').textContent='请先登录';
+        return;
+      }
+      $('#subInfo').textContent='集中式本地服务器 · 运维状态实时快照';
+      $('#version').textContent=(v.version&&v.version.version)||'—';
+      $('#commit').textContent='基线 '+((v.version&&v.version.baseCommit)||'-');
+    });
+    loadAgents();loadBackups();
+  }
+  function loadAgents(){
+    api('/api/agent/agents').then(function(r){
+      if(!r.ok){$('#agents').textContent='需要管理员登录';return}
+      var as=r.agents||[];$('#agentCount').textContent=as.filter(function(a){return a.online}).length+' / '+as.length;
+      $('#agentHint').textContent='在线 / 已注册';
+      $('#agents').innerHTML=as.length?as.map(function(a){
+        return '<div class="row"><span><i class="dot '+(a.online?'on':'off')+'"></i>'+a.key+'</span>'+
+          '<span>'+(a.online?'在线':'离线')+' · '+a.version+'</span></div>'}).join(''):'暂无代理注册';
+    });
+  }
+  function loadBackups(){
+    api('/api/ops/backups').then(function(r){
+      if(!r.ok)return;var bs=r.backups||[];
+      $('#backupCount').textContent=bs.length;
+      $('#backupHint').textContent='保留最近 20 份';
+      $('#backups').innerHTML=bs.slice(0,8).map(function(b){
+        return '<div class="backup-item">'+b.name+' · '+(b.size/1024).toFixed(1)+' KB</div>'}).join('')||'暂无备份';
+    });
+  }
+  window.doBackup=function(){
+    api('/api/ops/backup',{method:'POST',body:JSON.stringify({confirmed:true,tag:'ops-center'})}).then(function(r){
+      $('#opResult').textContent=r.ok?'备份成功：'+r.name:(r.error||'失败');loadBackups();
+    });
+  };
+  window.showRestore=function(){$('#restoreModal').classList.remove('hidden')};
+  window.doRestore=function(){
+    var name=$('#restoreName').value.trim();if(!name){alert('请输入备份文件名');return}
+    if(!confirm('确认恢复？当前数据会先自动备份，然后被覆盖。'))return;
+    api('/api/ops/restore',{method:'POST',body:JSON.stringify({confirmed:true,name:name})}).then(function(r){
+      $('#opResult').textContent=r.ok?'恢复成功，页面即将刷新':'失败：'+(r.error||'');
+      if(r.ok)setTimeout(function(){location.reload()},1200);
+    });
+  };
+  boot();
+})();
+</script>
+</body>
+</html>

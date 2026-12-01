@@ -180,7 +180,13 @@
       var tip = document.createElement('p');
       tip.id = 'localAuthTip';
       tip.className = 'auth-tip';
-      tip.textContent = '本地版无需短信验证码：输入手机号和至少 6 位密码直接登录，首次登录自动注册；第一位用户为管理员。';
+      tip.textContent = '本地版无需短信验证码：输入手机号和密码登录。';
+      // M8-B 集中版：账号由管理员统一发放，无自动注册；文案按服务端标志切换
+      try {
+        fetch('/api/health').then(function (r) { return r.json(); }).then(function (h) {
+          if (h && h.central) tip.textContent = '集中版账号由管理员统一发放；首次登录后请修改密码。连续 5 次错误将锁定 15 分钟。';
+        }).catch(function () {});
+      } catch (e) {}
       var btn = loginPane.querySelector('#pwdLogin');
       if (btn && btn.parentNode) btn.parentNode.insertBefore(tip, btn.nextSibling);
       else loginPane.appendChild(tip);

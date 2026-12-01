@@ -664,7 +664,23 @@ function serveStatic(req, res, urlObj) {
 
 const server = http.createServer(async (req, res) => {
   try {
-    const urlObj = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
+    const rawHost = String(req.headers.host || 'localhost');
+    const urlObj = new URL(req.url, 'http://' + rawHost);
+
+    // M8-D：按 Host 头分班。c1~c8.smartlearner.top → class1~class8
+    // 只重定向大屏/管理页（非 API），且 URL 未显式带 class 参数；
+    // 前端 CloudAPI 现有逻辑会从 ?class= 写入 classScreenBoardKey，无需改前端。
+    if (CENTRAL_OPS && urlObj.pathname.indexOf('/api/') !== 0) {
+      const hostOnly = rawHost.toLowerCase().split(':')[0];
+      const cm = /^c([1-8])\.smartlearner\.top$/.exec(hostOnly);
+      if (cm && !urlObj.searchParams.has('class') &&
+          /\/(index|admin)\.html$|\/tools\/class-screen\/?$/.test(urlObj.pathname)) {
+        urlObj.searchParams.set('class', 'class' + cm[1]);
+        res.writeHead(302, { 'Location': urlObj.pathname + urlObj.search, 'Cache-Control': 'no-store' });
+        return res.end();
+      }
+    }
+
     if (urlObj.pathname.indexOf('/api/') === 0) {
       await handleApi(req, res, urlObj);
     } else {
