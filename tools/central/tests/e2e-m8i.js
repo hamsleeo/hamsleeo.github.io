@@ -85,6 +85,8 @@ async function waitHealth() {
   const appSrc = fs.readFileSync(path.resolve(__dirname, '../../class-screen/app.js'), 'utf8');
   const indexHtml = fs.readFileSync(path.resolve(__dirname, '../../class-screen/index.html'), 'utf8');
   const dataSrc = fs.readFileSync(path.resolve(__dirname, '../../class-screen/data.js'), 'utf8');
+  const serverSrc = fs.readFileSync(path.resolve(__dirname, '../../class-screen/local-server/server.js'), 'utf8');
+  ok('服务端兼容交付包 central 路径', serverSrc.indexOf("'../../../../../central'") >= 0);
   ok('后台含课表拖拽导入', adminSrc.indexOf('scheduleDrop') >= 0 && adminSrc.indexOf('importScheduleFile') >= 0);
   ok('后台含工具调用配置', adminSrc.indexOf('toolShortcuts') >= 0 && adminHtml.indexOf('toolAction') >= 0);
   ok('后台含文件传输页', adminHtml.indexOf('data-pane="files"') >= 0 && adminSrc.indexOf('uploadFile') >= 0);

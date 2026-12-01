@@ -22,10 +22,13 @@ const SESSION_DAYS = 30;
    设计：不改原有业务逻辑，只在鉴权后追加 /api/ops/* 接口。
    原版大屏/管理端behavior 完全不变。 */
 const CENTRAL_OPS = process.env.CENTRAL_OPS === '1';
-const OPS_BACKUP = CENTRAL_OPS ? require('../../central/ops/backup.js') : null;
-const OPS_VERSION = CENTRAL_OPS ? require('../../central/ops/version.js') : null;
-const OPS_SECURITY = CENTRAL_OPS ? require('../../central/ops/security.js') : null;
-const OPS_AGENT = CENTRAL_OPS ? require('../../central/ops/agent.js') : null;
+// 源码布局在 tools/central；交付包布局在根目录 central。两者都要能运行。
+const CENTRAL_ROOT = [path.resolve(__dirname, '../../central'), path.resolve(__dirname, '../../../../../central')]
+  .filter(p => fs.existsSync(p))[0] || path.resolve(__dirname, '../../central');
+const OPS_BACKUP = CENTRAL_OPS ? require(path.join(CENTRAL_ROOT, 'ops/backup.js')) : null;
+const OPS_VERSION = CENTRAL_OPS ? require(path.join(CENTRAL_ROOT, 'ops/version.js')) : null;
+const OPS_SECURITY = CENTRAL_OPS ? require(path.join(CENTRAL_ROOT, 'ops/security.js')) : null;
+const OPS_AGENT = CENTRAL_OPS ? require(path.join(CENTRAL_ROOT, 'ops/agent.js')) : null;
 // 代理统一 token（各班代理内置同一个；老师下发命令仍需登录态）
 const AGENT_TOKEN = process.env.AGENT_TOKEN || '';
 // M8-F 高危命令（关机/重启/取消）：默认关闭；开启后管理员可管全部，班主任凭班级分配仅可管本班。
@@ -42,7 +45,6 @@ const LOGIN_GUARD = CENTRAL_OPS ? new OPS_SECURITY.LoginGuard({
   threshold: Number(process.env.LOGIN_LOCK_THRESHOLD || 5),
   lockMs: Number(process.env.LOGIN_LOCK_MINUTES || 15) * 60000
 }) : null;
-const CENTRAL_ROOT = path.resolve(__dirname, '../../central'); // tools/central（VERSION.json 所在）
 const BACKUP_INTERVAL_H = Number(process.env.BACKUP_INTERVAL_H || 6);
 // E 文件传输：中心文件库存放在数据目录下 files/，清单存 db.files
 const FILES_DIR = path.join(DATA_DIR, 'files');
