@@ -19,8 +19,21 @@ const REQUIRED_FEATURES = [
   'localProxy',          // 极简本机代理注册/心跳/命令通道
   'controlledPowerOps',  // 关机/重启受控：角色与班级授权+原因+5分钟可取消+备份+审计
   'doubleConfirmPower',  // 关机/重启两道独立确认弹窗 + 服务端 confirmed2 校验
-  'launcherGrid',        // 右下角常驻悬浮球 + 16 模块宫格（借鉴小橙看班）
-  'adminCreatedAccounts' // 不开放自助注册，账号仅管理员后台新建并分发
+  'launcherGrid',        // 右下角常驻悬浮球 + 功能宫格（借鉴小橙看班）
+  'adminCreatedAccounts',// 不开放自助注册，账号仅管理员后台新建并分发
+  'opsCommandsAndReceipts', // 运维台常规命令入口 + 执行回执
+  'adminResetPassword',  // 管理员重置班主任密码
+  'settingsPinLock',     // 设置面板 PIN 锁
+  'attendanceStats',     // 考勤统计报表
+  'subjectTeacher',      // 科任老师仅管本科作业
+  'mobileH5',            // 手机 H5 录入页
+  'quoteLibrary',        // 教师寄语库（6类推荐+自定义，大屏共用）
+  'launcherCustomize',   // 调用栏显示项与排序自定义
+  'fileTransfer',        // 文件传输（中心上传→代理下载）
+  'toolShortcuts',       // 可扩展工具调用入口
+  'noBuiltinWallpapers', // 内置背景图已移除
+  'trimmedModules',      // 5 个不做模块已删除入口
+  'scheduleOcr'          // 后台拖入课表图片本地 OCR → 各班课务 → 大屏显示
 ];
 
 function readVersion(root) {

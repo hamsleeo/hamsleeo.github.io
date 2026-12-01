@@ -82,8 +82,9 @@
         <div class="dashboard-grid" id="dashboardGrid">
           <!-- 今日课程表 -->
           <section class="panel panel-schedule" data-module="schedule">
-            <div class="panel-head"><span class="head-icon">▦</span><h2>今日课程表</h2><span class="head-sub" id="scheduleWeek">第 13 周</span><div class="head-actions"></div></div>
+            <div class="panel-head"><span class="head-icon">▦</span><h2>今日课程表</h2><span class="head-sub" id="scheduleWeek">第 13 周</span><button class="hw-edit-btn" id="schoolScheduleBtn" title="查看各班课务" hidden>各班课务</button><div class="head-actions"></div></div>
             <div class="schedule-strip" id="scheduleStrip"></div>
+            <div class="school-schedule-strip" id="schoolScheduleStrip" hidden></div>
           </section>
 
           <!-- 当前课程 -->
@@ -182,6 +183,16 @@
           <div class="roll-label">随机点名</div>
           <div class="roll-name" id="rollName">准备开始…</div>
           <div class="roll-hint" id="rollHint">再次点击「随机点名」停止</div>
+        </div>
+      </div>
+
+      <!-- M8-I 各班课务弹层（后台拖入课表图片 OCR 后显示） -->
+      <div class="school-schedule-overlay" id="schoolScheduleOverlay" hidden>
+        <div class="school-schedule-dialog" id="schoolScheduleDialog">
+          <button class="school-schedule-close" id="schoolScheduleClose" title="关闭">×</button>
+          <h3>各班课务</h3>
+          <div class="hint">后台拖入课表图片自动识别；点击班级可只看该班，点击空白处关闭。</div>
+          <div id="schoolScheduleTable"></div>
         </div>
       </div>
 

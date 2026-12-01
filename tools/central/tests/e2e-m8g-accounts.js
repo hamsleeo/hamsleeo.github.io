@@ -66,11 +66,14 @@ async function waitHealth() {
   // 静态校验：悬浮球模块清单齐全
   const hubPath = path.resolve(__dirname, '../../class-screen/launcher-hub.js');
   const hubSrc = fs.readFileSync(hubPath, 'utf8');
-  const expected = ['班级大屏', '视频直播', '视频录制', 'AI课堂反馈', '文件传输', '考试时钟',
-    '老师留言', '家校留言', '系统设置', '学生考勤', '桌面时钟', '计时器',
-    '班级课表', '随机抽取', '自习音量', '学生班务'];
-  ok('悬浮球 16 模块齐全', expected.every(n => hubSrc.indexOf("name: '" + n + "'") >= 0));
+  // M8-I：用户拍板删除视频直播/录制/AI反馈/家校留言/自习音量5项，新增「工具调用」入口
+  const expected = ['班级大屏', '文件传输', '考试时钟', '老师留言', '系统设置',
+    '学生考勤', '桌面时钟', '计时器', '班级课表', '随机抽取', '学生班务', '工具调用'];
+  ok('悬浮球模块清单（M8-I 12 项）', expected.every(n => hubSrc.indexOf("name: '" + n + "'") >= 0));
+  ok('已删 5 项不在清单', ['视频直播', '视频录制', 'AI课堂反馈', '家校留言', '自习音量']
+    .every(n => hubSrc.indexOf("name: '" + n + "'") < 0));
   ok('悬浮球有宫格面板', hubSrc.indexOf('lh-grid') >= 0 && hubSrc.indexOf('lh-fab') >= 0);
+  ok('悬浮球有工具调用面板', hubSrc.indexOf('toolPanel') >= 0 && hubSrc.indexOf('toolShortcuts') >= 0);
   ok('悬浮球跳过布局预览模式', hubSrc.indexOf("get('mode') === 'layout'") >= 0);
 
   const child = spawn(process.execPath, [SERVER], {

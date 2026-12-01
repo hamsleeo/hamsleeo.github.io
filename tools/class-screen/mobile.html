@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>班务录入 · 手机端</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f7fb;color:#1c2836;font-size:15px}
+  .wrap{max-width:520px;margin:0 auto;padding:16px 16px 40px}
+  header{background:linear-gradient(135deg,#3f8dff,#6aa8ff);color:#fff;border-radius:16px;padding:18px 20px;margin-bottom:16px}
+  header h1{font-size:19px;margin:0 0 4px}header p{margin:0;font-size:12px;opacity:.85}
+  .card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 12px rgba(30,60,100,.06)}
+  .card h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .card h2 small{font-weight:400;color:#8492a6;font-size:11px}
+  label{display:block;font-size:12px;color:#6b7a90;margin:10px 0 4px}
+  input,select,textarea{width:100%;border:1px solid #dbe3ee;border-radius:10px;padding:11px 12px;font-size:14px;background:#fbfcfe;color:#1c2836;font-family:inherit}
+  textarea{resize:vertical;min-height:64px}
+  button{border:0;border-radius:10px;padding:11px 16px;font-size:14px;cursor:pointer;background:#3f8dff;color:#fff}
+  button:hover{background:#3379e0}
+  button.ghost{background:#eef4ff;color:#3f8dff}
+  button.danger{background:#e05a5a}
+  button.mini{padding:6px 10px;font-size:12px;background:#eef4ff;color:#3f8dff}
+  .row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+  .hint{font-size:11px;color:#8492a6;line-height:1.6}
+  .msg{font-size:13px;color:#c0392b;min-height:18px;margin-top:8px}
+  .ok{color:#1e9e6a}
+  .item{border:1px solid #e6edf6;border-radius:10px;padding:10px;margin-bottom:8px;background:#fbfcfe}
+  .item .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .item input{margin-top:6px}
+  .tabs{display:flex;gap:8px;margin-bottom:14px}
+  .tabs button{flex:1;background:#eef4ff;color:#5a6a80}
+  .tabs button.active{background:#3f8dff;color:#fff}
+  .hidden{display:none!important}
+  #logout{float:right;background:none;color:#fff;font-size:12px;padding:4px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <button id="logout" class="hidden">退出</button>
+    <h1>班务录入 · 手机端</h1>
+    <p>班主任 / 科任老师录入作业与值日，保存后大屏自动同步</p>
+  </header>
+
+  <!-- 登录 -->
+  <div class="card" id="loginCard">
+    <h2>账号登录</h2>
+    <label>手机号</label>
+    <input id="phone" inputmode="numeric" maxlength="11" placeholder="11 位手机号" autocomplete="tel">
+    <label>密码</label>
+    <input id="pwd" type="password" placeholder="登录密码" autocomplete="current-password">
+    <div class="msg" id="loginMsg"></div>
+    <button id="loginBtn" style="width:100%;margin-top:6px">登录</button>
+    <p class="hint">账号由管理员分发。连续 5 次错误将锁定 15 分钟。</p>
+  </div>
+
+  <!-- 主界面 -->
+  <div id="main" class="hidden">
+    <div class="card">
+      <h2>当前班级</h2>
+      <select id="classSel"></select>
+      <p class="hint" id="who"></p>
+    </div>
+
+    <div class="tabs">
+      <button class="active" data-tab="homework">今日作业</button>
+      <button data-tab="duty">今日值日</button>
+    </div>
+
+    <div class="card" id="hwPane">
+      <h2>今日作业 <small>按科目登记，各科可多条</small></h2>
+      <div id="hwList"></div>
+      <div class="row" style="margin-top:8px">
+        <button class="ghost" id="hwAdd">＋ 添加科目</button>
+        <button id="hwSave">保存作业</button>
+      </div>
+      <div class="msg" id="hwMsg"></div>
+      <p class="hint">科任老师仅能保存所教学科的作业，其他科目自动保留原内容。</p>
+    </div>
+
+    <div class="card hidden" id="dutyPane">
+      <h2>今日值日 <small>任务 | 负责同学</small></h2>
+      <div id="dutyList"></div>
+      <div class="row" style="margin-top:8px">
+        <button class="ghost" id="dutyAdd">＋ 添加任务</button>
+        <button id="dutySave">保存值日</button>
+      </div>
+      <div class="msg" id="dutyMsg"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var TOKEN_KEY = 'classScreenLocalToken';
+  function $(s) { return document.querySelector(s); }
+  function token() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
+  function setToken(v) { try { localStorage.setItem(TOKEN_KEY, v); } catch (e) {} }
+  function api(path, opt) {
+    opt = opt || {};
+    var h = { 'Authorization': 'Bearer ' + token() };
+    if (opt.body) h['Content-Type'] = 'application/json';
+    return fetch(path, Object.assign({ headers: h }, opt)).then(function (r) {
+      return r.json().catch(function () { return { error: 'HTTP ' + r.status }; });
+    });
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  var me = null, classes = [], key = '', hw = [], duty = [];
+
+  $('#loginBtn').addEventListener('click', function () {
+    var phone = ($('#phone').value || '').replace(/\D/g, '');
+    var pwd = $('#pwd').value || '';
+    $('#loginMsg').textContent = '';
+    if (!/^1\d{10}$/.test(phone)) { $('#loginMsg').textContent = '请输入正确的 11 位手机号'; return; }
+    if (!pwd) { $('#loginMsg').textContent = '请输入密码'; return; }
+    fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: phone, password: pwd }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (!r.access_token) { $('#loginMsg').textContent = r.error || '登录失败'; return; }
+        setToken(r.access_token);
+        bootMain();
+      }).catch(function (e) { $('#loginMsg').textContent = '网络错误：' + e.message; });
+  });
+
+  function bootMain() {
+    Promise.all([api('/api/auth/session'), api('/api/classes')]).then(function (rs) {
+      var sess = rs[0], cls = rs[1];
+      if (!sess.user) { $('#loginCard').classList.remove('hidden'); return; }
+      me = sess.user; classes = cls || [];
+      $('#loginCard').classList.add('hidden');
+      $('#main').classList.remove('hidden');
+      $('#logout').classList.remove('hidden');
+      $('#who').textContent = me.name + ' · ' + (me.role === 'admin' ? '管理员' : me.role === 'subject_teacher' ? '科任老师' : '班主任');
+      var mine = me.role === 'admin' ? classes : classes; // 服务端按权限过滤保存，班级列表仅作选择
+      $('#classSel').innerHTML = mine.map(function (c) {
+        return '<option value="' + esc(c.board_key) + '">' + esc(c.class_name) + '</option>';
+      }).join('');
+      var hint = new URLSearchParams(location.search).get('class');
+      if (hint && mine.some(function (c) { return c.board_key === hint; })) $('#classSel').value = hint;
+      key = $('#classSel').value;
+      loadBoard();
+    }).catch(function (e) { $('#loginMsg').textContent = '加载失败：' + e.message; });
+  }
+
+  $('#classSel').addEventListener('change', function () { key = this.value; loadBoard(); });
+
+  function loadBoard() {
+    api('/api/boards/' + encodeURIComponent(key)).then(function (row) {
+      var d = (row && row.data) || {};
+      hw = (d.homework || []).map(function (h) {
+        return { subject: h.subject || '其他', items: (h.items || []).map(function (it) {
+          return { title: it.title || '', detail: it.detail || '' };
+        }) };
+      });
+      duty = (d.duty || []).map(function (x) { return { task: x.task || '', names: x.names || '' }; });
+      renderHw(); renderDuty();
+    }).catch(function () { hw = []; duty = []; renderHw(); renderDuty(); });
+  }
+
+  function renderHw() {
+    $('#hwList').innerHTML = hw.map(function (h, i) {
+      var items = h.items.map(function (it, j) {
+        return '<div class="item" style="margin-left:8px">' +
+          '<div class="top"><span class="hint">第 ' + (j + 1) + ' 项</span>' +
+          '<button class="mini" data-del-hwitem="' + i + '|' + j + '">删除</button></div>' +
+          '<input data-hw-title="' + i + '|' + j + '" value="' + esc(it.title) + '" placeholder="作业标题" />' +
+          '<textarea data-hw-detail="' + i + '|' + j + '" placeholder="要求详情">' + esc(it.detail) + '</textarea></div>';
+      }).join('');
+      return '<div class="item"><div class="top"><input data-hw-subject="' + i + '" value="' + esc(h.subject) +
+        '" placeholder="科目" style="flex:0 0 90px" />' +
+        '<button class="mini" data-add-hwitem="' + i + '">＋ 加一项</button>' +
+        '<button class="mini" data-del-hw="' + i + '">删科目</button></div>' + items + '</div>';
+    }).join('') || '<p class="hint">暂无作业，点「添加科目」开始</p>';
+  }
+  function renderDuty() {
+    $('#dutyList').innerHTML = duty.map(function (d, i) {
+      return '<div class="item"><div class="top"><span class="hint">任务 ' + (i + 1) + '</span>' +
+        '<button class="mini" data-del-duty="' + i + '">删除</button></div>' +
+        '<input data-duty-task="' + i + '" value="' + esc(d.task) + '" placeholder="任务，如：扫地" />' +
+        '<input data-duty-names="' + i + '" value="' + esc(d.names) + '" placeholder="负责同学，顿号分隔" /></div>';
+    }).join('') || '<p class="hint">暂无值日安排，点「添加任务」开始</p>';
+  }
+
+  // 事件委托：输入回写
+  $('#hwList').addEventListener('input', function (e) {
+    var t = e.target;
+    if (t.dataset.hwSubject !== undefined) hw[+t.dataset.hwSubject].subject = t.value;
+    var m;
+    if ((m = /^(\d+)\|(\d+)$/.exec(t.dataset.hwTitle || ''))) hw[+m[1]].items[+m[2]].title = t.value;
+    if ((m = /^(\d+)\|(\d+)$/.exec(t.dataset.hwDetail || ''))) hw[+m[1]].items[+m[2]].detail = t.value;
+  });
+  $('#hwList').addEventListener('click', function (e) {
+    var t = e.target;
+    var add = t.dataset.addHwitem, del = t.dataset.delHw, delItem = t.dataset.delHwitem;
+    if (add !== undefined) { hw[+add].items.push({ title: '', detail: '' }); renderHw(); }
+    else if (del !== undefined) { hw.splice(+del, 1); renderHw(); }
+    else if (delItem !== undefined) {
+      var p = delItem.split('|'); hw[+p[0]].items.splice(+p[1], 1); renderHw();
+    }
+  });
+  $('#hwAdd').addEventListener('click', function () { hw.push({ subject: '', items: [{ title: '', detail: '' }] }); renderHw(); });
+  $('#hwSave').addEventListener('click', function () {
+    var clean = hw.map(function (h) {
+      return { subject: (h.subject || '其他').trim() || '其他',
+        items: (h.items || []).filter(function (it) { return (it.title || '').trim(); })
+          .map(function (it) { return { title: it.title.trim(), detail: (it.detail || '').trim() }; }) };
+    }).filter(function (h) { return h.items.length; });
+    $('#hwMsg').textContent = '';
+    api('/api/homework', { method: 'POST', body: JSON.stringify({ key: key, homework: clean }) })
+      .then(function (r) { $('#hwMsg').textContent = r.ok ? '已保存，大屏将自动同步' : (r.error || '保存失败'); })
+      .catch(function (e) { $('#hwMsg').textContent = '网络错误：' + e.message; });
+  });
+
+  $('#dutyList').addEventListener('input', function (e) {
+    var t = e.target;
+    if (t.dataset.dutyTask !== undefined) duty[+t.dataset.dutyTask].task = t.value;
+    if (t.dataset.dutyNames !== undefined) duty[+t.dataset.dutyNames].names = t.value;
+  });
+  $('#dutyList').addEventListener('click', function (e) {
+    var del = e.target.dataset.delDuty; if (del === undefined) return;
+    duty.splice(+del, 1); renderDuty();
+  });
+  $('#dutyAdd').addEventListener('click', function () { duty.push({ task: '', names: '' }); renderDuty(); });
+  $('#dutySave').addEventListener('click', function () {
+    var clean = duty.filter(function (d) { return (d.task || '').trim(); })
+      .map(function (d) { return { task: d.task.trim(), names: (d.names || '').trim() }; });
+    $('#dutyMsg').textContent = '';
+    api('/api/duty', { method: 'POST', body: JSON.stringify({ key: key, duty: clean }) })
+      .then(function (r) { $('#dutyMsg').textContent = r.ok ? '已保存，大屏将自动同步' : (r.error || '保存失败'); })
+      .catch(function (e) { $('#dutyMsg').textContent = '网络错误：' + e.message; });
+  });
+
+  document.querySelector('.tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tab]'); if (!b) return;
+    document.querySelectorAll('.tabs button').forEach(function (x) { x.classList.toggle('active', x === b); });
+    $('#hwPane').classList.toggle('hidden', b.dataset.tab !== 'homework');
+    $('#dutyPane').classList.toggle('hidden', b.dataset.tab !== 'duty');
+  });
+
+  $('#logout').addEventListener('click', function () {
+    api('/api/auth/logout', { method: 'POST', body: '{}' }).catch(function () {});
+    try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+    location.reload();
+  });
+
+  if (token()) bootMain();
+})();
+</script>
+</body>
+</html>

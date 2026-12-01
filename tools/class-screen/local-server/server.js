@@ -44,6 +44,8 @@ const LOGIN_GUARD = CENTRAL_OPS ? new OPS_SECURITY.LoginGuard({
 }) : null;
 const CENTRAL_ROOT = path.resolve(__dirname, '../../central'); // tools/central（VERSION.json 所在）
 const BACKUP_INTERVAL_H = Number(process.env.BACKUP_INTERVAL_H || 6);
+// E 文件传输：中心文件库存放在数据目录下 files/，清单存 db.files
+const FILES_DIR = path.join(DATA_DIR, 'files');
 if (CENTRAL_OPS) {
   OPS_BACKUP.startSchedule(DATA_DIR, BACKUP_INTERVAL_H, msg => console.log('[central] ' + msg));
   console.log('[central] 运维增强已启用：版本 ' + (OPS_VERSION.readVersion(CENTRAL_ROOT).version || {}).version +
@@ -179,6 +181,19 @@ function makeUser(phone, password, role, displayName) {
 }
 function publicUser(u) {
   return { user_id: u.id, role: u.role, display_name: u.displayName, phone: u.phone, created_at: u.createdAt };
+}
+// E6 科任老师：assignments 可用 { userId, boardKey, subjects:['语文',...] } 限定学科。
+// 没有 subjects 字段（或空数组）表示不限制学科（班主任/管理员）。
+function subjectsOf(u, key) {
+  if (u.role === 'admin' || u.role === 'teacher') return null; // null = 不限制
+  const a = db.assignments.find(x => x.userId === u.id && (key == null || x.boardKey === key));
+  const list = a && Array.isArray(a.subjects) ? a.subjects : (Array.isArray(u.subjects) ? u.subjects : null);
+  return list && list.length ? list : null;
+}
+function canEditSubject(u, key, subject) {
+  const allow = subjectsOf(u, key);
+  if (!allow) return true;
+  return allow.indexOf(String(subject || '').trim()) >= 0;
 }
 function classesOf(u) {
   if (u.role === 'admin') return db.classes.map(c => c.board_key);
@@ -348,6 +363,14 @@ async function handleApi(req, res, urlObj) {
       const id = String(body.id || '');
       const c = AGENT_HUB.commands.find(x => x.id === id);
       const r = AGENT_HUB.result(id, body.result || {});
+      // E3：把执行回执持久化到 db.commandReceipts（最近 100 条），服务重启后仍可查看
+      if (r.ok && c) {
+        db.commandReceipts = db.commandReceipts || [];
+        db.commandReceipts.push({ id: id, key: c.key, cmd: c.cmd, result: body.result || {},
+          at: now(), by: c.from });
+        if (db.commandReceipts.length > 100) db.commandReceipts = db.commandReceipts.slice(-100);
+        saveDb(db);
+      }
       // M8-E：高危命令的回传也落盘，重启服务后可追溯
       if (r.ok && c && OPS_AGENT.isHighRisk(c.cmd)) {
         db.opsAudit = db.opsAudit || [];
@@ -412,6 +435,118 @@ async function handleApi(req, res, urlObj) {
       const st = AGENT_HUB.status(String(urlObj.searchParams.get('id') || ''));
       if (!st || !canControlClass(user, st.key)) return fail(res, 404, '命令不存在或无权查看');
       return sendJson(res, 200, Object.assign({ ok: true }, st));
+    }
+    // E3：命令列表（含执行回执）。班主任仅本班；管理员可看全部或按 ?key= 过滤。
+    if (p === '/api/agent/commands' && method === 'GET') {
+      const user = requireUser(req, res);
+      if (!user) return;
+      const filter = String(urlObj.searchParams.get('key') || '');
+      const receipts = {};
+      (db.commandReceipts || []).forEach(r => { receipts[r.id] = r; });
+      const byId = {};
+      const list = AGENT_HUB.commands
+        .filter(c => canControlClass(user, c.key) && (!filter || c.key === filter))
+        .slice(-50).reverse()
+        .map(c => { byId[c.id] = 1; return c; })
+        .map(c => {
+          const saved = receipts[c.id];
+          return { id: c.id, key: c.key, cmd: c.cmd,
+            status: c.status === 'done' || saved ? 'done' : c.status,
+            result: c.result || (saved && saved.result) || null,
+            persisted: !c.result && !!saved,
+            risk: c.risk || 'normal', createdAt: new Date(c.createdAt).toISOString(),
+            doneAt: c.doneAt ? new Date(c.doneAt).toISOString() : (saved && saved.at) || null };
+        });
+      // 服务重启后内存命令丢失，但持久回执仍可展示（不带下发人审计明细）
+      (db.commandReceipts || []).slice().reverse().forEach(r => {
+        if (byId[r.id] || !canControlClass(user, r.key) || (filter && r.key !== filter)) return;
+        list.push({ id: r.id, key: r.key, cmd: r.cmd, status: 'done', result: r.result,
+          persisted: true, risk: 'normal', createdAt: r.at, doneAt: r.at });
+      });
+      return sendJson(res, 200, { ok: true, commands: list.slice(0, 50) });
+    }
+  }
+
+  /* ---------- 文件传输（集中版）：管理员/班主任上传 → 下发到班级一体机代理 ----------
+     文件以二进制落盘在 data/files/，清单存 db.files；下载接口给代理令牌鉴权。 */
+  if (CENTRAL_OPS && p.indexOf('/api/files') === 0) {
+    // 代理下载：Bearer AGENT_TOKEN；只要知道 fileId 就能取（fileId 为随机串）
+    if (p === '/api/files/download' && method === 'GET') {
+      const h = req.headers.authorization || '';
+      const t = /^Bearer\s+/i.test(h) ? h.replace(/^Bearer\s+/i, '') : '';
+      if (!AGENT_TOKEN || t !== AGENT_TOKEN) return fail(res, 401, '代理令牌无效');
+      const id = String(urlObj.searchParams.get('id') || '');
+      const meta = (db.files || []).find(f => f.id === id);
+      if (!meta) return fail(res, 404, '文件不存在');
+      const fp = path.join(FILES_DIR, meta.stored);
+      if (!fs.existsSync(fp)) return fail(res, 404, '文件已丢失');
+      const st = fs.statSync(fp);
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream',
+        'Content-Length': st.size, 'X-File-Name': encodeURIComponent(meta.name) });
+      return fs.createReadStream(fp).pipe(res);
+    }
+    // 老师侧接口需登录
+    const user = requireUser(req, res);
+    if (!user) return;
+    if (p === '/api/files' && method === 'GET') {
+      const all = (db.files || []).slice().reverse();
+      const list = user.role === 'admin' ? all : all.filter(f => f.fromPhone === user.phone);
+      return sendJson(res, 200, { ok: true, files: list.map(f => Object.assign({}, f, { downloadUrl: null })) });
+    }
+    if (p === '/api/files/upload' && method === 'POST') {
+      const body = await readBody(req);
+      const name = String(body.name || '').trim().slice(0, 120);
+      const data = String(body.data || ''); // base64
+      if (!name) return fail(res, 400, '请提供文件名');
+      if (!/^[A-Za-z0-9+/=]+$/.test(data) || data.length > 12 * 1024 * 1024) {
+        return fail(res, 400, '文件内容无效或超过 9 MB 上限');
+      }
+      const buf = Buffer.from(data, 'base64');
+      if (!buf.length) return fail(res, 400, '文件为空');
+      fs.mkdirSync(FILES_DIR, { recursive: true });
+      const id = 'file_' + Date.now() + '_' + crypto.randomBytes(4).toString('hex');
+      const stored = id + '.bin';
+      fs.writeFileSync(path.join(FILES_DIR, stored), buf);
+      db.files = db.files || [];
+      db.files.push({ id: id, name: name, stored: stored, size: buf.length,
+        at: now(), from: user.displayName || user.phone, fromPhone: user.phone });
+      saveDb(db);
+      return sendJson(res, 200, { ok: true, id: id, name: name, size: buf.length });
+    }
+    // 下发到某班代理（写入命令队列，由目标代理下载）
+    if (p === '/api/files/send' && method === 'POST') {
+      const body = await readBody(req);
+      const id = String(body.id || '');
+      const key = String(body.key || '');
+      const targetDir = String(body.targetDir || 'C:\\班务大屏文件').slice(0, 200);
+      if (!db.classes.some(c => c.board_key === key)) return fail(res, 400, '班级不存在');
+      if (!canControlClass(user, key)) return fail(res, 403, '只能下发到本班，或需要管理员权限');
+      const meta = (db.files || []).find(f => f.id === id);
+      if (!meta) return fail(res, 404, '文件不存在');
+      // 仅本人上传的文件可下发（管理员可下发全部）
+      if (user.role !== 'admin' && meta.fromPhone !== user.phone) return fail(res, 403, '只能下发自己上传的文件');
+      const r = AGENT_HUB.issue(key, 'transferFile', {
+        fileId: id, fileName: meta.name, targetDir: targetDir, size: meta.size
+      }, user.displayName || user.phone, true, { operatorRole: user.role });
+      if (!r.ok) return fail(res, 400, r.error);
+      db.opsAudit = db.opsAudit || [];
+      db.opsAudit.push({ at: now(), action: 'file-send', key: key, file: meta.name,
+        by: user.displayName || user.phone, role: user.role, commandId: r.id });
+      saveDb(db);
+      return sendJson(res, 200, Object.assign({ ok: true, file: meta.name, key: key }, r));
+    }
+    // 删除文件（仅本人或管理员）
+    if (p === '/api/files/delete' && method === 'POST') {
+      const body = await readBody(req);
+      const id = String(body.id || '');
+      const meta = (db.files || []).find(f => f.id === id);
+      if (!meta) return fail(res, 404, '文件不存在');
+      if (user.role !== 'admin' && meta.fromPhone !== user.phone) return fail(res, 403, '无权删除');
+      const fp = path.join(FILES_DIR, meta.stored);
+      if (fs.existsSync(fp)) fs.unlinkSync(fp);
+      db.files = (db.files || []).filter(f => f.id !== id);
+      saveDb(db);
+      return sendJson(res, 200, { ok: true });
     }
   }
 
@@ -543,6 +678,21 @@ async function handleApi(req, res, urlObj) {
       const body = await readBody(req);
       if (!body.data || typeof body.data !== 'object') return fail(res, 400, '数据格式错误');
       const row = db.boards[key] || { data: {}, updated_at: now(), owner_name: '' };
+      // E6 科任老师：整包 PUT 时只放行所教学科的作业/消消乐，其余字段保持原值，
+      // 防止科任越权改积分、名单、课表等全局数据。
+      if (subjectsOf(u, key)) {
+        const merged = deepClone(row.data || {});
+        ['homework', 'fun'].forEach(field => {
+          if (Array.isArray(body.data[field])) {
+            const keep = body.data[field].filter(x => canEditSubject(u, key, x && x.subject));
+            const rest = Array.isArray(merged[field]) ? merged[field].filter(x => !canEditSubject(u, key, x && x.subject)) : [];
+            merged[field] = rest.concat(keep);
+          }
+        });
+        body.data = merged;
+      }
+      // E5：PIN 由专用接口维护，整包 PUT 不得抹掉或绕过。
+      if (row.data && row.data.settingsPin) body.data.settingsPin = row.data.settingsPin;
       backupBeforeChange('before-board-' + key);
       row.data = body.data;
       row.updated_at = now();
@@ -563,10 +713,13 @@ async function handleApi(req, res, urlObj) {
     const key = decodeURIComponent(String(body.key || '').trim() || 'main');
     const hw = body.homework;
     if (!Array.isArray(hw) || hw.length > 30) return fail(res, 400, '作业格式错误或科目过多');
+    // E6：带登录态时按学科过滤（科任老师仅能改所教学科）；无登录态保持大屏免密编辑。
+    const actor = currentUser(req);
     const clean = [];
     for (const h of hw) {
       if (!h || typeof h !== 'object') continue;
       const subject = String(h.subject || '其他').trim().slice(0, 12) || '其他';
+      if (actor && !canEditSubject(actor, key, subject)) continue;
       const items = Array.isArray(h.items) ? h.items.slice(0, 20).map(it => ({
         title: String((it && it.title) || '').trim().slice(0, 120),
         detail: String((it && it.detail) || '').trim().slice(0, 500)
@@ -576,7 +729,13 @@ async function handleApi(req, res, urlObj) {
     const row = db.boards[key] || { data: {}, updated_at: now(), owner_name: '' };
     row.data = row.data || {};
     backupBeforeChange('before-homework-' + key);
-    row.data.homework = clean;
+    // E6：科任老师提交时，合并而非覆盖其他学科的作业
+    if (actor && subjectsOf(actor, key)) {
+      const others = Array.isArray(row.data.homework) ? row.data.homework.filter(x => !canEditSubject(actor, key, x && x.subject)) : [];
+      row.data.homework = others.concat(clean);
+    } else {
+      row.data.homework = clean;
+    }
     row.updated_at = now();
     row.owner_name = '大屏作业编辑';
     nextRev(row);
@@ -593,10 +752,12 @@ async function handleApi(req, res, urlObj) {
     const key = decodeURIComponent(String(body.key || '').trim() || 'main');
     const fun = body.fun;
     if (!Array.isArray(fun) || fun.length > 30) return fail(res, 400, '消消乐格式错误或科目过多');
+    const actor = currentUser(req);
     const clean = [];
     for (const f of fun) {
       if (!f || typeof f !== 'object') continue;
       const subject = String(f.subject || '其他').trim().slice(0, 12) || '其他';
+      if (actor && !canEditSubject(actor, key, subject)) continue;
       const title = String(f.title || '任务').trim().slice(0, 120) || '任务';
       const total = Math.max(0, Math.min(9999, Number(f.total) || 0));
       const done = Math.max(0, Math.min(total, Number(f.done) || 0));
@@ -606,13 +767,45 @@ async function handleApi(req, res, urlObj) {
     const row = db.boards[key] || { data: {}, updated_at: now(), owner_name: '' };
     row.data = row.data || {};
     backupBeforeChange('before-fun-' + key);
-    row.data.fun = clean;
+    if (actor && subjectsOf(actor, key)) {
+      const others = Array.isArray(row.data.fun) ? row.data.fun.filter(x => !canEditSubject(actor, key, x && x.subject)) : [];
+      row.data.fun = others.concat(clean);
+    } else {
+      row.data.fun = clean;
+    }
     row.updated_at = now();
-    row.owner_name = '大屏消消乐编辑';
+    row.owner_name = actor ? (actor.displayName || actor.phone) : '大屏消消乐编辑';
     nextRev(row);
     db.boards[key] = row;
     saveDb(db);
     return sendJson(res, 200, { ok: true, fun: clean, updated_at: row.updated_at });
+  }
+
+  /* E9 手机 H5 值日录入：只改 board.data.duty 一个字段，字段上限防刷屏。
+     带登录态（手机端扫码后账号密码登录）；无登录态时也允许（与作业免密编辑一致，供大屏课代表用）。 */
+  if (p === '/api/duty' && method === 'POST') {
+    const body = await readBody(req);
+    const key = decodeURIComponent(String(body.key || '').trim() || 'main');
+    if (!db.classes.some(c => c.board_key === key)) return fail(res, 400, '班级不存在');
+    const list = body.duty;
+    if (!Array.isArray(list) || list.length > 40) return fail(res, 400, '值日格式错误或条目过多');
+    const clean = [];
+    for (const d of list) {
+      if (!d || typeof d !== 'object') continue;
+      const task = String(d.task || '').trim().slice(0, 60);
+      if (!task) continue;
+      clean.push({ task: task, names: String(d.names || '').trim().slice(0, 200) });
+    }
+    const row = db.boards[key] || { data: {}, updated_at: now(), owner_name: '' };
+    row.data = row.data || {};
+    backupBeforeChange('before-duty-' + key);
+    row.data.duty = clean;
+    row.updated_at = now();
+    row.owner_name = '手机端录入';
+    nextRev(row);
+    db.boards[key] = row;
+    saveDb(db);
+    return sendJson(res, 200, { ok: true, duty: clean, updated_at: row.updated_at });
   }
 
   /* ---------- 权限 ---------- */
@@ -664,9 +857,12 @@ async function handleApi(req, res, urlObj) {
     if (!strong.ok) return fail(res, 400, strong.error || '密码至少 6 位');
     if (db.users.some(x => x.phone === phone)) return fail(res, 400, '该手机号已存在');
     if (db.blocklist.some(b => b.phone === phone)) return fail(res, 400, '该手机号在停用名单中，请先恢复');
-    const role = body.role === 'admin' ? 'admin' : 'teacher';
+    const role = body.role === 'admin' ? 'admin' : (body.role === 'subject_teacher' ? 'subject_teacher' : 'teacher');
     const u = makeUser(phone, password, role, displayName);
     u.mustChangePassword = true;
+    if (role === 'subject_teacher') {
+      u.subjects = Array.isArray(body.subjects) ? body.subjects.map(s => String(s).trim().slice(0, 12)).filter(Boolean) : [];
+    }
     db.users.push(u);
     db.opsAudit = db.opsAudit || [];
     db.opsAudit.push({ at: now(), action: 'create-user', by: admin.displayName || admin.phone,
@@ -681,12 +877,19 @@ async function handleApi(req, res, urlObj) {
     const id = decodeURIComponent(assignMatch[1]);
     const body = await readBody(req);
     const key = String(body.boardKey || '');
-    if (!db.users.some(u => u.id === id)) return fail(res, 404, '用户不存在');
+    const user = db.users.find(u => u.id === id);
+    if (!user) return fail(res, 404, '用户不存在');
     if (!db.classes.some(c => c.board_key === key)) return fail(res, 400, '班级不存在');
-    if (!db.assignments.some(a => a.userId === id && a.boardKey === key)) {
-      db.assignments.push({ userId: id, boardKey: key });
-      saveDb(db);
+    const subjects = Array.isArray(body.subjects) ? body.subjects.map(s => String(s).trim().slice(0, 12)).filter(Boolean) : null;
+    const assign = db.assignments.find(a => a.userId === id && a.boardKey === key);
+    if (!assign) {
+      const a = { userId: id, boardKey: key };
+      if (user.role === 'subject_teacher' && subjects) a.subjects = subjects;
+      db.assignments.push(a);
+    } else if (user.role === 'subject_teacher' && subjects) {
+      assign.subjects = subjects;
     }
+    saveDb(db);
     return sendJson(res, 200, { ok: true });
   }
 
@@ -700,21 +903,99 @@ async function handleApi(req, res, urlObj) {
     return sendJson(res, 200, { ok: true });
   }
 
+  // E2：管理员重置班主任密码。新密码必须由管理员显式提供并通过强密码校验，
+  // 不生成后回传明文（避免审计泄露）；重置后吊销该用户所有会话，强制重新登录。
+  const resetMatch = /^\/api\/users\/([^/]+)\/reset-password$/.exec(p);
+  if (resetMatch && method === 'POST') {
+    const admin = requireAdmin(req, res);
+    if (!admin) return;
+    const id = decodeURIComponent(resetMatch[1]);
+    const u = db.users.find(x => x.id === id);
+    if (!u) return fail(res, 404, '用户不存在');
+    const body = await readBody(req);
+    const newPwd = String(body.newPassword || '');
+    const strong = OPS_SECURITY ? OPS_SECURITY.validatePassword(newPwd) : { ok: newPwd.length >= 6 };
+    if (!strong.ok) return fail(res, 400, strong.error || '新密码至少 6 位');
+    if (u.role === 'admin' && u.id !== admin.id) {
+      return fail(res, 403, '不能重置其他管理员的密码');
+    }
+    u.salt = crypto.randomBytes(16).toString('hex');
+    u.passwordHash = hashPassword(newPwd, u.salt);
+    u.mustChangePassword = true;
+    Object.keys(db.sessions).forEach(t => { if (db.sessions[t].userId === id) delete db.sessions[t]; });
+    db.opsAudit = db.opsAudit || [];
+    db.opsAudit.push({ at: now(), action: 'reset-password', by: admin.displayName || admin.phone,
+      user: u.displayName, phone: u.phone.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2') });
+    saveDb(db);
+    return sendJson(res, 200, { ok: true, message: '密码已重置，该用户所有登录已失效，需重新登录并修改密码' });
+  }
+
+  // E5：设置面板密码锁。PIN 按班级存 board.data.settingsPin（scrypt 哈希 + 盐），
+  // 未设置时不锁；设置后，后台进入"班级管理"及大屏端设置抽屉需输入 PIN。
+  const pinMatch = /^\/api\/settings-pin\/([^/]+)$/.exec(p);
+  if (pinMatch) {
+    const key = decodeURIComponent(pinMatch[1]);
+    const u = requireUser(req, res);
+    if (!u) return;
+    if (!canEditBoard(u, key)) return fail(res, 403, '无权管理本班设置');
+    const row = db.boards[key];
+    if (!row) return fail(res, 404, '班级不存在');
+    row.data = row.data || {};
+    if (method === 'GET') {
+      return sendJson(res, 200, { ok: true, enabled: !!row.data.settingsPin });
+    }
+    if (method === 'POST') {
+      const body = await readBody(req);
+      const pin = String(body.pin || '').trim();
+      if (!/^\d{4,8}$/.test(pin)) return fail(res, 400, 'PIN 需 4–8 位数字');
+      const salt = crypto.randomBytes(16).toString('hex');
+      row.data.settingsPin = { salt: salt, hash: hashPassword(pin, salt) };
+      backupBeforeChange('before-settings-pin-' + key);
+      row.updated_at = now();
+      nextRev(row);
+      saveDb(db);
+      return sendJson(res, 200, { ok: true, enabled: true });
+    }
+    // 仅校验 PIN，不改数据：后台/大屏解除设置锁时调用
+    if (method === 'PUT') {
+      const body = await readBody(req);
+      const pin = String(body.pin || '').trim();
+      const cfg = row.data.settingsPin;
+      if (!cfg) return sendJson(res, 200, { ok: true, enabled: false });
+      if (hashPassword(pin, cfg.salt) !== cfg.hash) return fail(res, 400, 'PIN 不正确');
+      return sendJson(res, 200, { ok: true, enabled: true, verified: true });
+    }
+    if (method === 'DELETE') {
+      const body = await readBody(req);
+      const pin = String(body.pin || '').trim();
+      const cfg = row.data.settingsPin;
+      if (!cfg) return sendJson(res, 200, { ok: true, enabled: false });
+      if (hashPassword(pin, cfg.salt) !== cfg.hash) return fail(res, 400, 'PIN 不正确');
+      delete row.data.settingsPin;
+      row.updated_at = now();
+      nextRev(row);
+      saveDb(db);
+      return sendJson(res, 200, { ok: true, enabled: false });
+    }
+  }
+
   const roleMatch = /^\/api\/users\/([^/]+)\/role$/.exec(p);
   if (roleMatch && method === 'PATCH') {
     if (!requireAdmin(req, res)) return;
     const id = decodeURIComponent(roleMatch[1]);
     const body = await readBody(req);
-    const role = body.role === 'admin' ? 'admin' : 'teacher';
+    const role = body.role === 'admin' ? 'admin' : (body.role === 'subject_teacher' ? 'subject_teacher' : 'teacher');
     const u = db.users.find(x => x.id === id);
     if (!u) return fail(res, 404, '用户不存在');
-    if (u.role === 'admin' && role === 'teacher' &&
+    if (u.role === 'admin' && role !== 'admin' &&
         db.users.filter(x => x.role === 'admin' && !x.blocked).length <= 1) {
       return fail(res, 400, '至少保留一名管理员');
     }
     u.role = role;
+    if (role !== 'subject_teacher') delete u.subjects;
+    else if (Array.isArray(body.subjects)) u.subjects = body.subjects.map(s => String(s).trim().slice(0, 12)).filter(Boolean);
     saveDb(db);
-    return sendJson(res, 200, publicUser(u));
+    return sendJson(res, 200, Object.assign(publicUser(u), { subjects: u.subjects || null }));
   }
 
   if (p === '/api/blocked' && method === 'GET') {

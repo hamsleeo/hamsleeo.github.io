@@ -2,13 +2,13 @@
  * 架构：各班浏览器/代理向中心 server 注册 → 轮询待执行命令 → 回传结果。
  * 安全：命令白名单 + 二次确认 + 角色权限 + 高危三锁 + 备份 + 审计 + 超时。
  * 命令集：
- *   常规：reloadUI / shout / snapshot / lockScreen / alarm
+ *   常规：reloadUI / shout / snapshot / lockScreen / alarm / transferFile
  *   高危：shutdown / restart / cancelShutdown
  *        默认关闭；需 CENTRAL_HIGH_RISK=1 + 管理员/本班班主任授权 + 原因 + 5 分钟倒计时。
  */
 'use strict';
 
-const COMMANDS = { reloadUI: 1, shout: 1, snapshot: 1, lockScreen: 1, alarm: 1 };
+const COMMANDS = { reloadUI: 1, shout: 1, snapshot: 1, lockScreen: 1, alarm: 1, transferFile: 1 };
 // 高危命令：关机 / 重启 / 取消倒计时。取消本身也要求总管理员，防止绕过管控。
 const HIGH_RISK_COMMANDS = { shutdown: 1, restart: 1, cancelShutdown: 1 };
 // 真正会中断上课的两条；倒计时固定，不接受调用方自定义缩短。

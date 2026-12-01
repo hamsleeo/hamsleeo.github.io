@@ -121,6 +121,7 @@
         <button class="side-item" data-page="review"><span class="si">✎</span>行为点评</button>
         <button class="side-item" data-page="stats"><span class="si">▤</span>积分统计</button>
         <button class="side-item" data-page="tools"><span class="si">⚙</span>教学工具</button>
+        <button class="side-item" data-page="files"><span class="si">📁</span>文件传输</button>
         <button class="side-item" data-page="manage"><span class="si">▦</span>班级管理</button>
         <button class="side-item admin-only" data-page="access" hidden><span class="si">♙</span>班级与权限</button>
         <button class="side-item" data-page="me"><span class="si">☺</span>我的</button>
@@ -259,6 +260,20 @@
             <button class="active" data-stat="person">个人总榜</button>
             <button data-stat="group">小组总榜</button>
             <button data-stat="dim">维度概览</button>
+            <button data-stat="att">考勤统计</button>
+          </div>
+          <div class="card" id="attStatPanel" hidden>
+            <div class="inline-form" style="margin-bottom:10px">
+              <label style="font-size:13px;color:#7a8699">统计范围</label>
+              <select id="attStatRange">
+                <option value="7">最近 7 天</option>
+                <option value="30">最近 30 天</option>
+                <option value="90">最近 90 天</option>
+              </select>
+              <span class="hint" id="attStatDays"></span>
+            </div>
+            <div id="attStatSummary"></div>
+            <div id="attStatList" class="rank-list" style="margin-top:12px"></div>
           </div>
           <div class="card dim-card" id="dimPanel" hidden>
             <div class="dim-radar" id="dimRadar"></div>
@@ -316,6 +331,25 @@
               <button class="att-btn absent" data-att="absent">✕ 缺勤</button>
             </div>
             <button class="ghost" id="attSave" style="width:100%;margin-top:10px">保存今日考勤</button>
+          </div>
+        </section>
+
+        <!-- ============ 文件传输 ============ -->
+        <section class="page" data-pane="files">
+          <div class="page-head"><h1>文件传输</h1><p>上传文件后下发到班级一体机，由本机代理下载到指定目录</p></div>
+          <div class="card">
+            <h2>上传文件 <small>单文件 ≤ 9 MB</small></h2>
+            <div class="inline-form">
+              <label class="ghost sm file-label">＋ 选择文件<input type="file" id="filePick" /></label>
+              <span class="hint" id="filePickName">未选择</span>
+              <button class="primary sm" id="fileUpload">上传</button>
+            </div>
+            <div class="msg" id="fileUploadMsg" style="font-size:13px;color:#c0392b;margin-top:8px"></div>
+            <p class="hint">文件保存在中心电脑，仅你（或管理员）可下发。代理下载到一体机后回传结果，可在运维台查看。</p>
+          </div>
+          <div class="card">
+            <h2>我的文件</h2>
+            <div id="fileList" class="user-list">加载中…</div>
           </div>
         </section>
 
@@ -387,6 +421,30 @@
           </div>
 
           <div class="subpane" data-spane="basic">
+            <div class="card" id="settingsLockCard">
+              <h2>设置面板密码锁 <small>保护班级信息 / 板块布局，防止学生误改</small></h2>
+              <p class="hint" id="pinStatus">读取中…</p>
+              <div class="inline-form">
+                <input id="pinInput" type="password" inputmode="numeric" maxlength="8" placeholder="4–8 位数字 PIN" style="width:180px" />
+                <button class="ghost" id="pinSet">设置 / 修改 PIN</button>
+                <button class="ghost" id="pinClear">清除 PIN</button>
+              </div>
+              <p class="hint">设置后，切换到「班级信息」「板块布局」需输入 PIN；PIN 按班级保存，管理员与班主任共用。忘记 PIN 可由管理员清除。</p>
+            </div>
+            <div class="card">
+              <h2>教师寄语库 <small>与大屏「每日寄语」轮播共用；改一次，大屏自动同步</small></h2>
+              <div class="inline-form">
+                <select id="quoteCat">
+                  <option value="自定义">自定义</option>
+                  <option>学习激励</option><option>品格培养</option><option>习惯养成</option>
+                  <option>关爱鼓励</option><option>班级凝聚</option><option>长期发展</option>
+                </select>
+                <input id="quoteText" maxlength="90" placeholder="输入寄语（≤90 字）" style="flex:1;min-width:200px" />
+                <button class="ghost" id="quoteAdd">添加</button>
+              </div>
+              <p class="hint" id="quoteSuggest">推荐：<span></span> · <button class="link-btn" id="quoteRandom">换一批</button></p>
+              <div id="quoteList" style="margin-top:8px"></div>
+            </div>
             <div class="card">
               <h2>班级展示信息</h2>
               <label>班级名称<input data-key="className" /></label>
@@ -406,7 +464,7 @@
                   <input type="checkbox" id="transparentMode" />
                   <span><b>透明玻璃模式</b><small>卡片半透明磨砂，背景图片更清晰；选「纯透明」可透出桌面</small></span>
                 </label>
-                <p class="hint">内置背景图（点击直接选用）：</p>
+                <p class="hint">自定义背景图（内置背景图已移除）：</p>
                 <div class="bg-gallery" id="bgGallery"></div>
                 <p class="hint">当前自定义背景：<b id="customBgState">未设置</b></p>
                 <div class="inline-form">
@@ -420,6 +478,31 @@
           </div>
 
           <div class="subpane" data-spane="layout">
+            <div class="card">
+              <h2>悬浮球功能宫格 <small>自定义大屏右下角常驻球的显示项与排序；灰显能力不可加入</small></h2>
+              <p class="hint">勾选要在宫格显示的项，用「↑ / ↓」调整顺序。已删除或规划外的能力（视频直播等）始终灰显，不会因配置越权出现。保存后大屏约 5 秒同步。</p>
+              <div id="launcherList" class="module-style-list"></div>
+              <button class="primary save" id="launcherSave">保存宫格配置</button>
+            </div>
+
+            <div class="card">
+              <h2>工具调用配置 <small>可扩展：后续新增教学工具或功能，在此配置即可从大屏悬浮球调用</small></h2>
+              <p class="hint">调用类型：<b>内置</b>（随机点名/抽奖转盘）、<b>后台页面</b>（如 tools、files、shout）、<b>外部链接</b>（http(s) 网址）。修改后大屏约 5 秒同步。</p>
+              <div class="inline-form">
+                <input id="toolName" placeholder="工具名称" style="width:120px" />
+                <input id="toolIcon" placeholder="图标 emoji" style="width:70px" value="🔧" />
+                <select id="toolAction" style="width:100px">
+                  <option value="builtin">内置</option>
+                  <option value="page">后台页面</option>
+                  <option value="url">外部链接</option>
+                </select>
+                <input id="toolValue" placeholder="工具标识 / 页面 / 网址" style="flex:1;min-width:140px" />
+                <button class="ghost sm" id="toolAdd">＋ 添加</button>
+              </div>
+              <div id="toolList" class="module-style-list" style="margin-top:10px"></div>
+              <button class="primary save" id="toolSave">保存工具配置</button>
+            </div>
+
             <div class="card">
               <h2>板块显示与标题样式 <small>勾选要在教室大屏显示的板块；可单独设置每个板块标题的颜色和字号</small></h2>
               <p class="hint">这里勾选的板块会显示在大屏上，未勾选的不显示。<b>标题颜色</b>留空表示跟随主题默认色；<b>字号</b>填数字（如 22），留空表示默认大小。</p>
@@ -486,6 +569,22 @@
                 <div class="day-pane" data-daypane="5"><textarea data-key="schedule5" rows="12" placeholder="每行一节课：科目|开始|结束"></textarea></div>
                 <div class="day-pane" data-daypane="6"><textarea data-key="schedule6" rows="12" placeholder="周末一般无课，留空即可"></textarea></div>
                 <div class="day-pane" data-daypane="7"><textarea data-key="schedule7" rows="12" placeholder="周末一般无课，留空即可"></textarea></div>
+              </div>
+              <div class="drop-zone" id="scheduleDrop" title="拖入课表图片或文件自动读取">
+                <div class="dz-title">📥 拖入课表图片 / 文件自动读取</div>
+                <div class="dz-hint">支持图片（本地 OCR 整表识别各班课务，识别后自动同步大屏）、CSV / Excel / TXT / JSON（填入当前班课表，先预览再确认）；也可 <label class="link-btn" style="cursor:pointer">点击选择<input type="file" id="scheduleFile" accept="image/*,.csv,.xlsx,.xls,.txt,.json" style="display:none" /></label>。</div>
+              </div>
+              <div id="scheduleImportPreview" class="card" hidden>
+                <h2>导入预览 <small>确认后填入课表，未填日均按解析结果覆盖</small></h2>
+                <pre id="scheduleImportText" style="white-space:pre-wrap;font-size:12px;max-height:260px;overflow:auto;background:#f6f9ff;padding:10px;border-radius:8px"></pre>
+                <div class="inline-form" style="margin-top:8px">
+                  <button class="primary sm" id="scheduleImportApply">确认填入</button>
+                  <button class="ghost sm" id="scheduleImportCancel">取消</button>
+                </div>
+              </div>
+              <div id="schoolSchedulePanel" class="card school-schedule-preview" hidden>
+                <h2>识别到的各班课务 <small>图片 OCR 自动识别结果，已同步到大屏；可重新拖入图片覆盖</small></h2>
+                <div id="schoolScheduleContent" class="school-schedule-preview-body"></div>
               </div>
               <div class="inline-form" style="margin-top:8px">
                 <button type="button" class="ghost" id="copyScheduleToAll">把当前这天复制到所有工作日</button>
@@ -584,6 +683,7 @@
             <button class="menu-item" id="changeName"><span>✏️ 修改姓名</span><em>›</em></button>
             <button class="menu-item" id="changePwd"><span>🔑 修改密码</span><em>›</em></button>
             <button class="menu-item" id="openScreen2"><span>↗ 查看班级大屏</span><em>›</em></button>
+            <button class="menu-item" id="openMobile"><span>📱 手机端录入（作业 / 值日）</span><em>›</em></button>
             <button class="menu-item admin-only" data-goto="access" hidden><span>♙ 班级与权限</span><em>›</em></button>
             <button class="menu-item danger" id="logout"><span>⊗ 退出登录</span><em>›</em></button>
           </div>
@@ -624,6 +724,8 @@
 
   <script src="vendor/workbuddy-cloud-sdk.js?v=20261123k"></script>
   <script src="vendor/xlsx.full.min.js?v=20261126a"></script>
+  <!-- M8-I 本地 OCR：课表图片自动识别（离线可用，中文模型随包分发） -->
+  <script src="vendor/tesseract.min.js?v=20261201i"></script>
   <script src="cloud-config.js?v=20261127local1"></script>
   <script src="cloud.js?v=20261124name1"></script>
   <script src="cloud-local.js?v=20261127local2"></script>

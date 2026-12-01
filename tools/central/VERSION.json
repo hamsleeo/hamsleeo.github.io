@@ -1,10 +1,10 @@
 {
   "product": "班务大屏集中版",
-  "version": "8.0.4-M8H",
-  "stage": "M8-H",
+  "version": "8.0.5-M8I",
+  "stage": "M8-I",
   "baseCommit": "973aabd",
-  "builtAt": "2026-12-01T10:20:00.000Z",
-  "description": "集中式本地服务器完整交付 + 班主任本班受控运维 + 常驻悬浮球宫格 + 管理员后台建号：版本契约/备份恢复/自启/隧道自愈/账号安全/极简代理/V2全功能迁移/域名Host分班/运维台/关机重启受控（班主任本班、管理员全部）/16模块宫格入口/账号仅管理员后台创建。",
+  "builtAt": "2026-12-01T10:52:00.000Z",
+  "description": "在 M8-H 基础上补齐后台与录入缺口：运维台常规命令入口与回执、管理员重置密码、设置面板 PIN 锁、考勤统计、科任老师学科权限、手机 H5 录入、教师寄语库、调用栏自定义、文件传输、可扩展工具调用入口、后台拖入课表图片本地 OCR 识别各班课务并在大屏显示；按用户拍板删除 5 个模块并移除全部内置背景图。",
   "features": {
     "versionContract": true,
     "autoBackup": true,
@@ -15,7 +15,20 @@
     "controlledPowerOps": true,
     "doubleConfirmPower": true,
     "launcherGrid": true,
-    "adminCreatedAccounts": true
+    "adminCreatedAccounts": true,
+    "opsCommandsAndReceipts": true,
+    "adminResetPassword": true,
+    "settingsPinLock": true,
+    "attendanceStats": true,
+    "subjectTeacher": true,
+    "mobileH5": true,
+    "quoteLibrary": true,
+    "launcherCustomize": true,
+    "fileTransfer": true,
+    "toolShortcuts": true,
+    "noBuiltinWallpapers": true,
+    "trimmedModules": true,
+    "scheduleOcr": true
   },
-  "notes": "features 中各阶段完成时由开发脚本置 true；打包前 verify-build.js 会校验全部为 true 且 buildCommit==HEAD。D1：高危命令部署时默认启用，仅 -DisableHighRisk 关闭；D2：右下角常驻悬浮球点击弹出 16 宫格（借鉴小橙看班）；D3：c1~c8.smartlearner.top DNS/HTTPS 已生效；D4：沿用现网名单，不开放自助注册，账号仅管理员后台新建并分发；D5：热迁移部署当天装机前做一致性校验+指纹对账；D6 在线版后续提出。M8-H：关机/重启必须两道独立确认弹窗（原因勾选+输入「确认执行」并再勾选），服务端校验 confirmed2+ack2，审计 doubleConfirmed。"
+  "notes": "D1-D6 与 M8-H 双确认决定保持不变。M8-I（用户 2026-12-01 追加）：A组 E1-E5 全做、B组仅 E6+E9、E7+E8 追加全做；视频直播/视频录制/AI课堂反馈/家校留言/自习音量 5 项删除入口；文件传输继续开发（中心上传→代理下载到一体机）；增加可扩展「工具调用」入口（后台配置 toolShortcuts）；内置背景图全部移除，仅留自定义上传+透明玻璃模式；课表 OCR 用本地 Tesseract+中文模型，识别结果存 state.schoolSchedule 并在大屏「各班课务」展示。"
 }

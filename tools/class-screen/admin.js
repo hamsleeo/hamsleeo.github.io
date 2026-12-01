@@ -57,7 +57,9 @@
     if (page === 'home') renderHome();
     if (page === 'stats') renderStats();
     if (page === 'tools') { renderAttendance(); }
+    if (page === 'files') renderFiles();
     if (page === 'manage') {
+      refreshPinStatus();
       if (subTab) switchManageTab(subTab);
       renderManageLists();
     }
@@ -65,7 +67,43 @@
     if (page === 'me') renderProfile();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
+  /* E5：设置面板密码锁。PIN 存服务端 board.data.settingsPin；本页会话解锁状态存 sessionStorage。
+     保护范围：班级信息(basic) / 板块布局(layout) 两类敏感设置。 */
+  var pinUnlocked = {};
+  function pinKey() { return 'settingsPinUnlocked_' + CloudAPI.getBoardKey(); }
+  function isPinUnlocked() {
+    try { return sessionStorage.getItem(pinKey()) === '1'; } catch (e) { return !!pinUnlocked[CloudAPI.getBoardKey()]; }
+  }
+  function markPinUnlocked() {
+    pinUnlocked[CloudAPI.getBoardKey()] = true;
+    try { sessionStorage.setItem(pinKey(), '1'); } catch (e) {}
+  }
+  async function refreshPinStatus() {
+    var el = $('#pinStatus'); if (!el) return;
+    try {
+      var r = await CloudAPI.settingsPin().status();
+      el.textContent = r.enabled
+        ? (isPinUnlocked() ? '已设置 PIN · 本次会话已解锁' : '已设置 PIN · 切换到「班级信息 / 板块布局」需输入 PIN')
+        : '未设置 PIN：当前任何人进入后台都能修改班级信息与布局。建议设置。';
+    } catch (e) { el.textContent = 'PIN 状态读取失败：' + e.message; }
+  }
   function switchManageTab(tab) {
+    // 敏感 tab 需 PIN 解锁
+    if ((tab === 'basic' || tab === 'layout')) {
+      CloudAPI.settingsPin().status().then(function (r) {
+        if (!r.enabled || isPinUnlocked()) { doSwitch(tab); return; }
+        var pin = prompt('该项设置已被 PIN 保护，请输入 4–8 位数字 PIN：');
+        if (!pin) return;
+        CloudAPI.settingsPin().verify(pin).then(function (v) {
+          if (!v.ok) { toast('PIN 不正确'); return; }
+          markPinUnlocked(); refreshPinStatus(); doSwitch(tab);
+        }).catch(function (e) { toast('校验失败：' + e.message); });
+      }).catch(function (e) { toast('PIN 状态读取失败：' + e.message); });
+      return;
+    }
+    doSwitch(tab);
+  }
+  function doSwitch(tab) {
     $$('#manageTabs button').forEach(function (b) { b.classList.toggle('active', b.dataset.mtab === tab); });
     $$('.subpane').forEach(function (p) { p.classList.toggle('active', p.dataset.spane === tab); });
   }
@@ -128,6 +166,7 @@
       }).join('') || '<span class="hint">还没有班级，请先创建一个。</span>';
 
       var users = await CloudAPI.listUsers();
+      window.__adminUsers = users; // E6：供科任学科保存时读取该用户已分配班级
       var adminCount = users.filter(function (u) { return u.role === 'admin'; }).length;
       // 是否待分配：非管理员且没有任何班级授权
       function isPending(u) { return u.role !== 'admin' && !(u.classes && u.classes.length); }
@@ -142,22 +181,33 @@
             '" data-assign-class="' + esc(c.board_key) + '"' + (on ? ' checked' : '') + ' />' + esc(c.class_name) + '</label>';
         }).join('');
         var isAdmin = u.role === 'admin';
+        var isSubject = u.role === 'subject_teacher';
         var pendingUser = isPending(u);
         var roleCls = isAdmin ? ' admin' : (pendingUser ? ' pending' : '');
-        var roleTxt = isAdmin ? '管理员' : (pendingUser ? '待分配' : '班主任');
+        var roleTxt = isAdmin ? '管理员' : (isSubject ? '科任老师' : (pendingUser ? '待分配' : '班主任'));
+        // E6：科任老师显示学科勾选（逗号分隔输入）
+        var subjectBox = isSubject
+          ? '<div class="user-classes" style="font-size:12px">任教学科：<input class="mini-input" data-subjects="' + esc(u.user_id) +
+            '" value="' + esc((u.subjects || []).join(',')) + '" placeholder="如：语文,数学" style="width:180px;padding:4px 6px" /> ' +
+            '<button class="mini" data-save-subjects="' + esc(u.user_id) + '">保存学科</button></div>' : '';
         return '<div class="user-row' + (pendingUser ? ' pending-row' : '') + '">' +
           '<div class="user-top"><span class="user-name">' + esc(u.display_name) + '</span>' +
           '<span class="user-role' + roleCls + '">' + roleTxt + '</span>' +
           '<span class="user-id">' + esc(u.user_id) + '</span></div>' +
           '<div class="user-classes">' + (checks || '<span class="hint">尚未分配班级，勾选下方班级即成为该班班主任</span>') + '</div>' +
+          subjectBox +
           '<div class="user-actions">' + (isAdmin && adminCount <= 1
             ? '<button class="mini" disabled title="至少保留一名管理员">最后管理员不可降级</button>'
             : '<button class="mini" data-set-role="' + esc(u.user_id) +
               '" data-next-role="teacher">' + (isAdmin ? '降为班主任' : '设为班主任') + '</button>') +
           (isAdmin ? '' : '<button class="mini sub" data-set-role="' + esc(u.user_id) +
               '" data-next-role="admin">设为管理员</button>') +
+          (isAdmin ? '' : '<button class="mini sub" data-set-role="' + esc(u.user_id) +
+              '" data-next-role="subject_teacher">设为科任</button>') +
+          // E2：管理员重置密码（不回传新密码明文，由管理员线下输入并分发）
+          '<button class="mini" data-reset-pwd="' + esc(u.user_id) + '" data-reset-name="' + esc(u.display_name) + '">重置密码</button>' +
           (isAdmin ? '' : '<button class="mini" style="color:#e05a5a" data-delete-user="' + esc(u.user_id) +
-           '" data-delete-name="' + esc(u.display_name) + '">删除班主任</button>') + '</div>' +
+           '" data-delete-name="' + esc(u.display_name) + '">删除账号</button>') + '</div>' +
           '</div>';
       }
       var html = '';
@@ -264,7 +314,9 @@
         state.moduleOrder.splice(li >= 0 ? li : state.moduleOrder.length, 0, 'leave');
       }
       state.attendance = state.attendance || {};
+      if (!state.schoolSchedule || typeof state.schoolSchedule !== 'object') state.schoolSchedule = {};
       fillForm(); renderStudents(); renderDims(); renderLog(); renderManageLists(); renderStats(); renderAttendance();
+      previewSchoolSchedule(state.schoolSchedule);
       sync(row && row.updated_at ? '已同步 · ' + new Date(row.updated_at).toLocaleString('zh-CN', { hour12: false }) : '云端暂无数据，修改后点保存初始化');
       return true;
     } catch (e) { sync('读取失败：' + e.message); toast('读取失败：' + e.message); return false; }
@@ -454,11 +506,60 @@
   }
 
   /* ---------- 统计 ---------- */
+  /* E4：考勤统计。state.attendance 结构：{ 'YYYY-MM-DD': { studentId: 'present|late|leave|absent' } } */
+  function renderAttendanceStats() {
+    var panel = $('#attStatPanel');
+    if (!panel) return;
+    panel.hidden = false;
+    var days = +($('#attStatRange').value || 7);
+    var att = state.attendance || {};
+    var students = state.students || [];
+    var statuses = { present: '出勤', late: '迟到', leave: '请假', absent: '旷课' };
+    var dates = Object.keys(att).sort().filter(function (d) {
+      var t = new Date(d + 'T00:00:00').getTime();
+      return t >= Date.now() - days * 86400000;
+    }).slice(-days);
+    var totals = { present: 0, late: 0, leave: 0, absent: 0 };
+    var perStudent = {};
+    students.forEach(function (st) { perStudent[st.id] = { present: 0, late: 0, leave: 0, absent: 0 }; });
+    dates.forEach(function (d) {
+      Object.keys(att[d] || {}).forEach(function (sid) {
+        var v = att[d][sid];
+        if (!statuses[v]) return;
+        totals[v]++;
+        if (perStudent[sid]) perStudent[sid][v]++;
+      });
+    });
+    var totalRecords = dates.length * students.length;
+    var attended = totals.present + totals.late;
+    var rate = totalRecords ? Math.round(attended / totalRecords * 100) : 0;
+    $('#attStatDays').textContent = '已登记 ' + dates.length + ' 天 · 应到 ' + totalRecords + ' 人次';
+    $('#attStatSummary').innerHTML =
+      '<div class="inline-form" style="gap:14px;flex-wrap:wrap">' +
+      '<span class="att-chip">出勤率 <b>' + rate + '%</b></span>' +
+      '<span class="att-chip">实到 ' + attended + '</span>' +
+      '<span class="att-chip">请假 ' + totals.leave + '</span>' +
+      '<span class="att-chip">旷课 ' + totals.absent + '</span>' +
+      '<span class="att-chip">迟到 ' + totals.late + '</span></div>';
+    var rows = students.map(function (st) {
+      var c = perStudent[st.id] || { present: 0, late: 0, leave: 0, absent: 0 };
+      var n = c.present + c.late + c.leave + c.absent;
+      var r = n ? Math.round((c.present + c.late) / n * 100) : 0;
+      return '<div class="rank-row"><div class="rank-avatar">' + esc(initials(st.name)) + '</div>' +
+        '<div class="rank-main"><div class="rank-name">' + esc(st.name) + '</div>' +
+        '<div class="rank-bar"><i style="width:' + r + '%"></i></div></div>' +
+        '<div class="rank-val">' + r + '%</div></div>';
+    }).join('');
+    $('#attStatList').innerHTML = rows || '<div class="empty">暂无考勤记录，请先在「教学工具 → 考勤登记」标记</div>';
+  }
   function renderStats() {
     var type = ($('#statSeg .active') || {}).dataset ? $('#statSeg .active').dataset.stat : 'person';
     var max = 1, rows = [];
     var dimPanel = $('#dimPanel');
     if (dimPanel) dimPanel.hidden = type !== 'dim';
+    var attPanel = $('#attStatPanel');
+    if (attPanel) attPanel.hidden = type !== 'att';
+    if (type === 'att') { renderAttendanceStats(); return; }
     if (type === 'person') {
       var ss = state.students.slice().sort(function (a, b) { return (b.points || 0) - (a.points || 0); });
       max = Math.max.apply(null, ss.map(function (s) { return s.points || 0; }).concat([1]));
@@ -558,17 +659,11 @@
     if (toggle) toggle.checked = !!state.transparentMode;
     var gallery = $('#bgGallery');
     if (gallery) {
-      var keys = Object.keys(WALLPAPERS).filter(function (k) { return /^bg/.test(k); });
-      var html = keys.map(function (k) {
-        var active = (state.wallpaper === k && !state.customBackground);
-        return '<button type="button" class="bg-item' + (active ? ' active' : '') + '" data-bg="' + k + '" title="' + WALLPAPERS[k].name + '">' +
-          '<i class="bg-thumb" style="background-image:' + cssForAttr(wallpaperCss(k)) + '"></i>' + WALLPAPERS[k].name + '</button>';
-      }).join('');
-      if (state.customBackground) {
-        html += '<button type="button" class="bg-item active" data-custombg="1" title="点击替换我的图片">' +
-          '<i class="bg-thumb" style="background-image:url(&quot;' + state.customBackground + '&quot;)"></i>我的图片</button>';
-      }
-      gallery.innerHTML = html;
+      // 用户确认：内置背景图全部移除，只保留上传自定义图片与透明玻璃模式
+      gallery.innerHTML = state.customBackground
+        ? '<button type="button" class="bg-item active" data-custombg="1" title="点击替换我的图片">' +
+          '<i class="bg-thumb" style="background-image:url(&quot;' + state.customBackground + '&quot;)"></i>我的图片</button>'
+        : '<span class="hint">未设置自定义图片。可在下方上传，或开启透明玻璃模式透出桌面。</span>';
     }
     var label = $('#customBgState');
     if (label) label.textContent = state.customBackground ? '已设置（点击缩略图可替换）' : '未设置';
@@ -733,6 +828,473 @@
       });
     });
     $('#ruleList').innerHTML = rows.join('') || '<div class="empty">暂无细则</div>';
+    renderQuotes();
+    renderLauncherCfg();
+    renderToolCfg();
+  }
+
+  /* E8：悬浮球宫格自定义。列表与 launcher-hub.js 的 MODULES 保持一致；
+     status!=='ok' 的项不可勾选（防越权添加未实现入口）。 */
+  // 用户拍板：5 项不做已删除；文件传输 M8-I 起可用。
+  var LAUNCHER_MODULES = [
+    { id:'screen', name:'班级大屏', status:'ok' }, { id:'files', name:'文件传输', status:'ok' },
+    { id:'exam', name:'考试时钟', status:'ok' }, { id:'teacherMsg', name:'老师留言', status:'ok' },
+    { id:'settings', name:'系统设置', status:'ok' }, { id:'attend', name:'学生考勤', status:'ok' },
+    { id:'clock', name:'桌面时钟', status:'ok' }, { id:'timer', name:'计时器', status:'ok' },
+    { id:'schedule', name:'班级课表', status:'ok' }, { id:'random', name:'随机抽取', status:'ok' },
+    { id:'affairs', name:'学生班务', status:'ok' }
+  ];
+  function launcherCfg() {
+    state.launcherConfig = state.launcherConfig || {};
+    var c = state.launcherConfig;
+    c.order = Array.isArray(c.order) ? c.order.slice() : LAUNCHER_MODULES.map(function (m) { return m.id; });
+    c.hidden = Array.isArray(c.hidden) ? c.hidden.slice() : [];
+    return c;
+  }
+  function renderLauncherCfg() {
+    var host = $('#launcherList'); if (!host) return;
+    var c = launcherCfg();
+    host.innerHTML = c.order.map(function (id, i) {
+      var m = LAUNCHER_MODULES.filter(function (x) { return x.id === id; })[0];
+      if (!m) return '';
+      var off = c.hidden.indexOf(id) >= 0;
+      return '<div class="rule-row"><label class="rule-label" style="flex:1">' +
+        '<input type="checkbox" data-launcher-on="' + esc(id) + '"' + (off ? '' : ' checked') +
+        (m.status !== 'ok' ? ' disabled' : '') + ' /> ' + esc(m.name) +
+        (m.status !== 'ok' ? ' <span class="hint">（未实现，固定灰显）</span>' : '') + '</label>' +
+        '<button class="mini" data-launcher-up="' + i + '">↑</button>' +
+        '<button class="mini" data-launcher-down="' + i + '">↓</button></div>';
+    }).join('');
+  }
+
+  /* E7：教师寄语库渲染与维护（与大屏轮播共用 state.quotes） */
+  var quoteSuggestIdx = 0;
+  /* 工具调用配置：后续新增工具只需在此配置，大屏悬浮球「工具调用」自动同步 */
+  function toolList() {
+    if (!Array.isArray(state.toolShortcuts)) state.toolShortcuts = [];
+    return state.toolShortcuts;
+  }
+  function renderToolCfg() {
+    var host = $('#toolList'); if (!host) return;
+    host.innerHTML = toolList().map(function (t, i) {
+      var act = { builtin: '内置', page: '后台页面', url: '外部链接' }[t.action] || t.action;
+      return '<div class="rule-row"><span class="rule-cat">' + esc(t.icon || '🔧') + '</span>' +
+        '<span class="rule-label" style="flex:1">' + esc(t.name) + ' <span class="hint">· ' + esc(act) + ' · ' + esc(t.value || '') + '</span></span>' +
+        '<button class="mini" data-tool-del="' + i + '">删除</button></div>';
+    }).join('') || '<div class="empty">未配置，使用默认工具清单</div>';
+  }
+  function renderQuotes() {
+    var host = $('#quoteList'); if (!host) return;
+    var list = state.quotes || [];
+    host.innerHTML = list.length ? list.map(function (q, i) {
+      var text = typeof q === 'string' ? q : (q.text || '');
+      var cat = typeof q === 'string' ? '自定义' : (q.category || '自定义');
+      return '<div class="rule-row"><span class="rule-cat">' + esc(cat) + '</span>' +
+        '<span class="rule-label" style="flex:1">' + esc(text) + '</span>' +
+        '<button class="mini" data-del-quote="' + i + '">删除</button></div>';
+    }).join('') : '<div class="empty">暂无寄语，大屏「每日寄语」不会显示</div>';
+    renderQuoteSuggest();
+  }
+  function renderQuoteSuggest() {
+    var host = $('#quoteSuggest'); if (!host || !window.QUOTE_SUGGESTIONS) return;
+    var cat = ($('#quoteCat').value || '学习激励');
+    var pool = window.QUOTE_SUGGESTIONS[cat] || window.QUOTE_SUGGESTIONS['学习激励'];
+    host.querySelector('span').textContent = pool[quoteSuggestIdx % pool.length];
+  }
+
+  /* ---------- 课表拖拽导入（M8-I） ----------
+     支持：CSV/Excel/TXT/JSON 自动解析成当前班一周课表；图片走本地 OCR 识别整张年级课表。
+     文件解析结果先预览，确认后才覆盖 schedule1~7；图片 OCR 结果自动保存到 schoolSchedule 并同步大屏。 */
+  var scheduleImport = null;
+  var DAY_NAMES = ['周一','周二','周三','周四','周五','周六','周日',
+    '星期一','星期二','星期三','星期四','星期五','星期六','星期日',
+    'Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  function dayIndexOf(label) {
+    var s = String(label || '').trim();
+    for (var i = 0; i < DAY_NAMES.length; i++) if (s.indexOf(DAY_NAMES[i]) >= 0) return (i % 7) + 1;
+    if (/^\d$/.test(s) && +s >= 1 && +s <= 7) return +s;
+    return 0;
+  }
+  /* M8-I 本地 OCR：识别整张课表图片（多班 × 周一~周五 × 节次）。
+     策略：先放大图片提升小字识别率，再用 Tesseract 的 word bbox 定位：
+     - 表头「星期一~五」定位 5 天，表头数字 1~7 定位节次；
+     - 左侧「七(1)/八(2)…」定位班级行；
+     - 单元格内上行是科目、下行是教师姓名，用 y 相对班级中心 + 字号筛掉教师姓名。 */
+  function loadImageElement(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onerror = function () { reject(new Error('图片读取失败')); };
+      reader.onload = function () {
+        var img = new Image();
+        img.onload = function () { resolve(img); };
+        img.onerror = function () { reject(new Error('图片解码失败')); };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  async function ocrScheduleImage(file) {
+    if (typeof Tesseract === 'undefined') throw new Error('OCR 引擎未加载，请刷新页面');
+    var img = window.createImageBitmap ? await createImageBitmap(file) : await loadImageElement(file);
+    var iw = img.width || img.naturalWidth, ih = img.height || img.naturalHeight;
+    var scale = Math.min(3, Math.max(2, 1800 / (iw || 1800)));
+    var canvas = document.createElement('canvas');
+    canvas.width = Math.round(iw * scale); canvas.height = Math.round(ih * scale);
+    var ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    var blob = await new Promise(function (resolve) { canvas.toBlob(resolve, 'image/png'); });
+    if (!blob) throw new Error('图片预处理失败');
+    var url = URL.createObjectURL(blob);
+    var worker = null;
+    try {
+      worker = await Tesseract.createWorker('chi_sim', 1, {
+        workerPath: 'vendor/tesseract-worker.min.js',
+        corePath: 'vendor/tess-core/',   // 本地核心（离线可用）
+        langPath: 'vendor/',             // 本地 chi_sim.traineddata.gz
+        gzip: true
+      });
+      // 必须请求 blocks 输出，ret.data.words 才带 bbox
+      var ret = await worker.recognize(url, {}, { blocks: true });
+      var words = (ret.data && ret.data.words) || [];
+      if (!words.length) throw new Error('未识别到文字，请换用更清晰的课表图片');
+      return parseOcrWords(words, canvas.width, canvas.height);
+    } finally {
+      if (worker) { try { await worker.terminate(); } catch (e) {} }
+      URL.revokeObjectURL(url);
+    }
+  }
+  var OCR_SUBJECT_TOKENS = [
+    '道德与法治','综合实践活动','信息技术','体育与健康','心理健康',
+    '语文','数学','英语','物理','化学','生物','政治','历史','地理','科学',
+    '体育','音乐','美术','班会','自习','阅读','书法','劳动','活动'
+  ];
+  var OCR_SUBJECT_FIX = {
+    '通文':'语文','逢文':'语文','诵文':'语文','造文':'语文','荣文':'语文',
+    '荣造':'数学','敦学':'数学','敷学':'数学','英诵':'英语','英造':'英语','英通':'英语',
+    '体健':'体育','佛健':'体育','软健':'体育'
+  };
+  function cleanOcrSubject(text) {
+    var s = String(text || '').replace(/\s/g, '').replace(/[，。、：:；;|（）()\[\]【】"'“”·—-]/g, '');
+    if (OCR_SUBJECT_FIX[s]) return OCR_SUBJECT_FIX[s];
+    var hit = null;
+    OCR_SUBJECT_TOKENS.forEach(function (t) { if (!hit && s.indexOf(t) >= 0) hit = t; });
+    if (hit) return hit;
+    s = s.replace(/[0-9]/g, '');
+    if (s.length < 2 || s.length > 6 || /老师|教师|班主任/.test(s)) return '';
+    return s;
+  }
+  function ocrSubjectScore(text) {
+    var s = String(text || '');
+    return OCR_SUBJECT_TOKENS.some(function (t) { return s === t; }) ? 10 : (OCR_SUBJECT_TOKENS.some(function (t) { return s.indexOf(t) >= 0; }) ? 8 : 1);
+  }
+  function medianOf(arr) {
+    if (!arr.length) return 0;
+    var a = arr.slice().sort(function (x, y) { return x - y; });
+    return a[Math.floor(a.length / 2)];
+  }
+  function parseOcrWords(words, imageWidth, imageHeight) {
+    imageWidth = +imageWidth || 2000; imageHeight = +imageHeight || 1000;
+    var items = words.map(function (w) {
+      var b = w.bbox || {};
+      var x0 = +b.x0 || 0, y0 = +b.y0 || 0, x1 = +b.x1 || x0, y1 = +b.y1 || y0;
+      return { text: String(w.text || '').replace(/\s/g, ''), x0: x0, y0: y0, x1: x1, y1: y1,
+        cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, h: Math.max(6, y1 - y0) };
+    }).filter(function (w) { return w.text; });
+    if (!items.length) return { school: {}, days: {} };
+    var medianH = medianOf(items.map(function (w) { return w.h; })) || 12;
+
+    // 1) 表头：星期一~五 → 5 个列中心
+    var CN_WEEK = '一二三四五六日';
+    var dayLabel = {};
+    items.forEach(function (w) {
+      if (w.cy > imageHeight * 0.42) return;
+      var m = /星期([一二三四五六日])|周([一二三四五六日])/.exec(w.text);
+      if (!m) return;
+      var d = CN_WEEK.indexOf(m[1] || m[2]) + 1;
+      if (d >= 1 && d <= 5 && (!dayLabel[d] || w.cy < dayLabel[d].cy)) dayLabel[d] = w;
+    });
+    var dayKeys = Object.keys(dayLabel).map(Number).sort(function (a, b) { return a - b; });
+    var dayCenters = {};
+    if (dayKeys.length >= 2) {
+      var first = dayLabel[dayKeys[0]].cx, last = dayLabel[dayKeys[dayKeys.length - 1]].cx;
+      var step = (last - first) / (dayKeys.length - 1);
+      for (var d0 = 1; d0 <= 5; d0++) dayCenters[d0] = first + (d0 - dayKeys[0]) * step;
+    } else {
+      // 表头「星期X」常被切碎；用左侧班级列右缘推定 5 个等宽天列
+      var leftEdge = items.filter(function (w) { return w.x1 < imageWidth * 0.06 && w.cy > headerY; });
+      var labelRight = leftEdge.length ? Math.max.apply(null, leftEdge.map(function (w) { return w.x1; })) : imageWidth * 0.04;
+      var tableLeft = labelRight + medianH * 0.3;
+      for (var d1 = 1; d1 <= 5; d1++) dayCenters[d1] = tableLeft + (d1 - 0.5) * (imageWidth - tableLeft) / 5;
+    }
+    var bounds = [0, 0, 0, 0, 0, imageWidth];
+    var dayStep = (dayCenters[5] - dayCenters[1]) / 4;
+    bounds[0] = Math.max(0, dayCenters[1] - dayStep / 2);
+    for (var d2 = 1; d2 <= 4; d2++) bounds[d2] = (dayCenters[d2] + dayCenters[d2 + 1]) / 2;
+
+    // 2) 表头数字 1~7 → 每天的节次中心（缺数字时按均分兜底）
+    var headerY = Math.min.apply(null, Object.keys(dayLabel).map(function (k) { return dayLabel[k].cy; }));
+    if (!isFinite(headerY)) headerY = imageHeight * 0.08;
+    var headerBottom = headerY + imageHeight * 0.12;
+    var periodCenters = {};
+    for (var d3 = 1; d3 <= 5; d3++) {
+      var nums = {};
+      items.forEach(function (w) {
+        if (w.cy <= headerY || w.cy > headerBottom || w.cx <= bounds[d3 - 1] || w.cx >= bounds[d3]) return;
+        if (!/^[1-7]$/.test(w.text)) return;
+        var n = +w.text;
+        if (!nums[n]) nums[n] = w;
+      });
+      var centers = [];
+      for (var n1 = 1; n1 <= 7; n1++) centers[n1] = nums[n1] ? nums[n1].cx : 0;
+      var count = centers.filter(Boolean).length;
+      if (count >= 5) periodCenters[d3] = centers;
+    }
+    Object.keys(periodCenters).forEach(function (day) {
+      var c = periodCenters[day], steps = [];
+      for (var n = 2; n <= 7; n++) {
+        if (c[n] && c[n - 1] && c[n] <= c[n - 1]) c[n] = 0; // OCR 偶发把竖线读成数字
+        if (c[n] && c[n - 1]) steps.push(c[n] - c[n - 1]);
+      }
+      var step = medianOf(steps) || (bounds[day] - bounds[day - 1]) / 7;
+      for (var n3 = 1; n3 <= 7; n3++) {
+        if (c[n3]) continue;
+        var prev = 0, next = 0;
+        for (var a = n3 - 1; a >= 1; a--) if (c[a]) { prev = a; break; }
+        for (var b2 = n3 + 1; b2 <= 7; b2++) if (c[b2]) { next = b2; break; }
+        c[n3] = prev ? c[prev] + (n3 - prev) * step
+          : (next ? c[next] - (next - n3) * step : bounds[day - 1] + (n3 - 0.5) * step);
+      }
+    });
+
+    // 3) 左侧班级行：七(1)/八(2)/九(3)…
+    var rowTol = Math.max(8, medianH * 0.75);
+    var leftItems = items.filter(function (w) { return w.cx <= bounds[0] + rowTol * 2 && w.cy > headerBottom; });
+    var groups = [];
+    leftItems.forEach(function (w) {
+      var g = groups.filter(function (x) { return Math.abs(x.cy - w.cy) < rowTol; })[0];
+      if (!g) { g = { cy: w.cy, words: [] }; groups.push(g); }
+      g.words.push(w); g.cy = (g.cy * (g.words.length - 1) + w.cy) / g.words.length;
+    });
+    var CN_NUM = { '一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9 };
+    var CN_GRADE = { '兀':'九', '丸':'九' };
+    var classRows = [];
+    groups.forEach(function (g) {
+      g.words.sort(function (a, b) { return a.x0 - b.x0; });
+      var line = g.words.map(function (w) { return w.text; }).join('');
+      // OCR 常把「七(1)」读成「七C」，把「3」读成 s；按表格左列顺序兼容
+      var gm = /([七八九兀丸])/.exec(line);
+      if (!gm) return;
+      var rest = line.slice(gm.index + 1);
+      var nm = /[（(C\[]?\s*([1-9一二三四五六七八九sS])/.exec(rest);
+      var num = nm ? (CN_NUM[nm[1]] || (/[sS]/.test(nm[1]) ? 3 : +nm[1])) : 1;
+      if (!num || num < 1 || num > 9) return;
+      classRows.push({ name: (CN_GRADE[gm[1]] || gm[1]) + '(' + num + ')', cy: g.cy });
+    });
+    if (!classRows.length) return { school: {}, days: {} };
+    var ys = classRows.map(function (r) { return r.cy; }).sort(function (a, b) { return a - b; });
+    var diffs = [];
+    for (var i = 1; i < ys.length; i++) diffs.push(ys[i] - ys[i - 1]);
+    var rowH = medianOf(diffs) || medianH * 1.5;
+    var lastY = ys[ys.length - 1];
+
+    // 4) 课程词：按班级行 / 星期 / 节次入格；同格文字合并后再识别科目（OCR 常把「语文」切成两词）
+    var cells = {}, buckets = {};
+    items.forEach(function (w) {
+      if (w.cx < bounds[0] || w.cy <= headerBottom || w.cy > lastY + rowH * 0.75) return;
+      var cls = null, bestDy = Infinity;
+      classRows.forEach(function (r) {
+        var dy = Math.abs(w.cy - r.cy);
+        if (dy < bestDy && dy <= rowH * 0.6) { bestDy = dy; cls = r; }
+      });
+      if (!cls) return;
+      if (w.cy > cls.cy + rowH * 0.06 || w.h < rowH * 0.20) return;
+      var day = 0;
+      for (var k = 1; k <= 5; k++) { if (w.cx < bounds[k]) { day = k; break; } }
+      if (!day) return;
+      var period = 0;
+      if (periodCenters[day]) {
+        var best = Infinity;
+        for (var n2 = 1; n2 <= 7; n2++) {
+          var c = periodCenters[day][n2]; if (!c) continue;
+          var dx = Math.abs(w.cx - c);
+          if (dx < best) { best = dx; period = n2; }
+        }
+      } else {
+        var frac = (w.cx - bounds[day - 1]) / Math.max(1, bounds[day] - bounds[day - 1]);
+        period = Math.min(7, Math.max(1, Math.floor(frac * 7) + 1));
+      }
+      if (!period || /^[|\[\]【】]$/.test(w.text)) return;
+      var key = cls.name + '#' + day + '#' + period;
+      (buckets[key] = buckets[key] || []).push(w);
+    });
+
+    var school = {};
+    classRows.forEach(function (r) {
+      school[r.name] = { 1: [], 2: [], 3: [], 4: [], 5: [] };
+      for (var dd = 1; dd <= 5; dd++) school[r.name][dd] = new Array(7).fill('');
+    });
+    Object.keys(buckets).forEach(function (key) {
+      var p = key.split('#'), cls = school[p[0]], day = +p[1], period = +p[2];
+      var arr = buckets[key].slice().sort(function (a, b) { return a.x0 - b.x0; });
+      var text = arr.map(function (w) { return w.text; }).join('');
+      var subject = cleanOcrSubject(text);
+      if (!cls || !cls[day] || period < 1 || period > 7 || !subject) return;
+      var score = ocrSubjectScore(subject) + (arr.some(function (w) { return w.h >= rowH * 0.26; }) ? 2 : 0);
+      var cellKey = cls.name + '#' + day + '#' + period;
+      if (!cells[cellKey] || score > cells[cellKey].score) cells[cellKey] = { text: subject, score: score };
+      cls[day][period - 1] = subject;
+    });
+    var firstClass = classRows[0].name;
+    return { school: school, days: schoolToDays(school[firstClass]) };
+  }
+  function findClassInSchool(school, name) {
+    if (!school) return null;
+    if (name && school[name]) return { name: name, days: schoolToDays(school[name]) };
+    var first = Object.keys(school)[0];
+    return first ? { name: first, days: schoolToDays(school[first]) } : null;
+  }
+  function schoolToDays(entry) {
+    var days = {}, periods = window.DEFAULT_PERIODS || [];
+    for (var d = 1; d <= 5; d++) {
+      days[d] = (entry && entry[d] || []).map(function (sub, i) {
+        return String(sub || '').trim();
+      }).filter(Boolean).map(function (sub, i) {
+        var p = periods[i] || { start: '08:00', end: '08:40' };
+        return sub + '|' + p.start + '|' + p.end;
+      });
+    }
+    return days;
+  }
+  function previewSchoolSchedule(school) {
+    var host = $('#schoolSchedulePanel'); if (!host) return;
+    var classes = Object.keys(school || {});
+    if (!classes.length) { host.hidden = true; return; }
+    host.hidden = false;
+    var html = classes.map(function (cls) {
+      var days = '';
+      for (var d = 1; d <= 5; d++) {
+        var list = (school[cls][d] || []).map(function (x) { return String(x || '').trim(); }).filter(Boolean);
+        days += '<div class="school-preview-day"><b>' + DAY_NAMES[d - 1] + '</b><span>' +
+          (list.length ? list.map(esc).join('、') : '—') + '</span></div>';
+      }
+      return '<div class="school-preview-row"><b class="school-preview-class">' + esc(cls) + '</b><div class="school-preview-days">' + days + '</div></div>';
+    }).join('');
+    $('#schoolScheduleContent').innerHTML = html;
+  }
+
+  function parseScheduleText(text) {
+    // 输出 {1:[line...], ...7:[line...]}；行格式：科目|开始|结束
+    var result = {}; var day = 0;
+    var lines = String(text || '').split(/\r\n?|\n/);
+    lines.forEach(function (raw) {
+      var line = String(raw || '').trim(); if (!line) return;
+      var d = dayIndexOf(line);
+      // 仅当整行是"周X"标题（不含竖线）时才切换天
+      if (d && line.indexOf('|') < 0 && line.length <= 8) { day = d; return; }
+      var parts = line.split(/[|｜\t,，]/).map(function (x) { return String(x || '').trim(); }).filter(Boolean);
+      if (!parts.length) return;
+      var target = day || 1;
+      var entry;
+      if (parts.length >= 3 && /^\d{1,2}:\d{2}$/.test(parts[1])) {
+        entry = parts[0] + '|' + parts[1] + '|' + parts[2];
+      } else if (parts.length === 1) {
+        // 只有科目，按默认作息匹配节次
+        var p = (window.DEFAULT_PERIODS || [])[result[target] ? result[target].length : 0];
+        entry = parts[0] + '|' + (p ? p.start + '|' + p.end : '08:00|08:40');
+      } else {
+        entry = parts.join('|');
+      }
+      result[target] = result[target] || [];
+      result[target].push(entry);
+    });
+    return result;
+  }
+  function rowsToText(rows) {
+    return (rows || []).map(function (r) {
+      return (r || []).map(function (c) {
+        var s = String(c == null ? '' : c).trim();
+        return s;
+      }).join('|');
+    }).join('\n');
+  }
+  function previewSchedule(data) {
+    scheduleImport = data;
+    var host = $('#scheduleImportPreview'); if (!host) return;
+    var txt = '';
+    for (var d = 1; d <= 7; d++) {
+      if ((data[d] || []).length) txt += DAY_NAMES[d - 1] + '：\n' + data[d].join('\n') + '\n\n';
+    }
+    $('#scheduleImportText').textContent = txt || '（未识别到课程，请检查文件格式）';
+    host.hidden = false;
+  }
+  async function importScheduleFile(file) {
+    try {
+      var name = file.name || '';
+      var data = null;
+      if (/\.json$/i.test(name)) {
+        var obj = JSON.parse(await file.text());
+        data = obj && obj.weeklySchedule ? parseScheduleText(rowsToText(
+          Object.keys(obj.weeklySchedule).map(function (d) {
+            return [DAY_NAMES[(+d - 1) % 7]].concat((obj.weeklySchedule[d] || []).map(function (c) {
+              return [c.subject, c.start, c.end].join('|');
+            }));
+          }))) : parseScheduleText(await file.text());
+      } else if (/\.(csv|xlsx|xls)$/i.test(name)) {
+        var rows;
+        if (/\.csv$/i.test(name)) {
+          var buf = new Uint8Array(await file.arrayBuffer()); var text;
+          try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+          catch (e) { text = new TextDecoder('gbk').decode(buf); }
+          rows = text.replace(/^\uFEFF/, '').split(/\r\n?|\n/).map(function (l) { return l.split(/[,\t;，]/); });
+        } else {
+          if (typeof XLSX === 'undefined') throw new Error('表格组件未加载');
+          var wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array' });
+          rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+        }
+        data = parseScheduleText(rowsToText(rows));
+      } else if (/\.(txt|text)$/i.test(name)) {
+        data = parseScheduleText(await file.text());
+      } else if (/^image\//.test(file.type || '')) {
+        // M8-I：本地 OCR 识别整张课表（多班），保存到 state.schoolSchedule 并同步大屏
+        toast('正在识别课表图片（首次加载中文模型约需几秒）…');
+        var result = await ocrScheduleImage(file);
+        window.__schoolSchedule = result.school;
+        state.schoolSchedule = result.school;
+        var clsName = (state.className || '').trim();
+        var hit = findClassInSchool(result.school, clsName);
+        if (hit) previewSchedule(hit.days);
+        previewSchoolSchedule(result.school);
+        var saved = await save();
+        toast(saved
+          ? '识别完成：' + Object.keys(result.school).length + ' 个班级，已同步到大屏'
+          : '识别完成，但同步失败，请检查云端连接后点保存');
+        return;
+      } else {
+        data = parseScheduleText(await file.text());
+      }
+      previewSchedule(data || {});
+    } catch (e) { toast('课表读取失败：' + e.message); }
+  }
+
+  /* ---------- 文件传输 ---------- */
+  async function renderFiles() {
+    var host = $('#fileList'); if (!host) return;
+    try {
+      var r = await CloudAPI.listFiles();
+      var files = r.files || [];
+      var cls = (window.__fileClasses = availableClasses());
+      host.innerHTML = files.length ? files.map(function (f) {
+        var opts = cls.map(function (c) {
+          return '<option value="' + esc(c.board_key) + '">' + esc(c.class_name) + '</option>';
+        }).join('');
+        return '<div class="user-row"><div class="user-top"><span class="user-name">' + esc(f.name) + '</span>' +
+          '<span class="user-id">' + (f.size / 1024).toFixed(1) + ' KB · ' + esc(f.from || '') + '</span></div>' +
+          '<div class="user-actions"><select data-send-class="' + esc(f.id) + '">' + opts + '</select>' +
+          '<button class="mini" data-send-file="' + esc(f.id) + '" data-send-name="' + esc(f.name) + '">下发到班级</button>' +
+          '<button class="mini" style="color:#e05a5a" data-del-file="' + esc(f.id) + '">删除</button></div></div>';
+      }).join('') : '<div class="empty">暂无文件，请先上传</div>';
+    } catch (e) { host.innerHTML = '<div class="empty">加载失败：' + esc(e.message) + '</div>'; }
   }
 
   /* ---------- 我的 ---------- */
@@ -979,6 +1541,7 @@
     $('#quickSubj').value = '';
     toast('已添加到' + (active ? active.textContent : '周一') + '：' + line + '，记得点保存');
   });
+  if ($('#attStatRange')) $('#attStatRange').addEventListener('change', renderAttendanceStats);
   $('#statSeg').addEventListener('click', function (e) {
     var b = e.target.closest('[data-stat]'); if (!b) return;
     $$('#statSeg button').forEach(function (x) { x.classList.toggle('active', x === b); });
@@ -1119,6 +1682,10 @@
   if (noAccessLogout) noAccessLogout.addEventListener('click', function () { $('#logout').click(); });
   $('#openScreen').addEventListener('click', function () { window.open(CloudAPI.boardUrl(), '_blank'); });
   $('#openScreen2').addEventListener('click', function () { window.open(CloudAPI.boardUrl(), '_blank'); });
+  // E9：手机端录入入口（同一站点下的 mobile.html，手机浏览器打开即可扫码/输地址访问）
+  if ($('#openMobile')) $('#openMobile').addEventListener('click', function () {
+    window.open('mobile.html', '_blank');
+  });
   // 同步到大屏：强制把当前设置写库并递增版本号，大屏几秒内探测到即全量刷新。
   // 大屏已改为"版本号变化才刷新"，所以这里只负责制造一次真实变更即可。
   var syncBtn = $('#btnSyncScreen');
@@ -1479,6 +2046,170 @@
       await initAccess(); await renderAdminPanel(); toast('账号已创建，请分配班级');
     } catch (e) { toast('创建失败：' + e.message); }
   });
+  // 课表拖拽导入
+  if ($('#scheduleDrop')) {
+    var dz = $('#scheduleDrop');
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.add('dragover'); });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+      dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.remove('dragover'); });
+    });
+    dz.addEventListener('drop', function (e) {
+      var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) importScheduleFile(f);
+    });
+  }
+  if ($('#scheduleFile')) $('#scheduleFile').addEventListener('change', function () {
+    var f = this.files && this.files[0]; if (f) importScheduleFile(f); this.value = '';
+  });
+  if ($('#scheduleImportApply')) $('#scheduleImportApply').addEventListener('click', async function () {
+    if (!scheduleImport) { toast('没有可填入的课表'); return; }
+    var filled = 0;
+    for (var d = 1; d <= 7; d++) {
+      var lines = scheduleImport[d] || [];
+      var ta = $('[data-key="schedule' + d + '"]');
+      if (ta && lines.length) { ta.value = lines.join('\n'); filled++; }
+    }
+    serialize();
+    $('#scheduleImportPreview').hidden = true;
+    if (await save()) toast('课表已导入 ' + filled + ' 天，大屏将自动同步');
+  });
+  if ($('#scheduleImportCancel')) $('#scheduleImportCancel').addEventListener('click', function () {
+    $('#scheduleImportPreview').hidden = true; scheduleImport = null;
+  });
+
+  // 文件传输：选择 / 上传 / 下发 / 删除
+  var pickedFile = null;
+  if ($('#filePick')) $('#filePick').addEventListener('change', function () {
+    pickedFile = this.files && this.files[0];
+    $('#filePickName').textContent = pickedFile ? (pickedFile.name + ' · ' + (pickedFile.size / 1024).toFixed(1) + ' KB') : '未选择';
+  });
+  if ($('#fileUpload')) $('#fileUpload').addEventListener('click', async function () {
+    var m = $('#fileUploadMsg');
+    if (!pickedFile) { m.textContent = '请先选择文件'; return; }
+    if (pickedFile.size > 9 * 1024 * 1024) { m.textContent = '文件超过 9 MB 上限'; return; }
+    m.textContent = '上传中…';
+    try {
+      var b64 = await new Promise(function (resolve, reject) {
+        var fr = new FileReader();
+        fr.onload = function () { resolve(String(fr.result).split(',')[1] || ''); };
+        fr.onerror = function () { reject(new Error('读取文件失败')); };
+        fr.readAsDataURL(pickedFile);
+      });
+      var r = await CloudAPI.uploadFile(pickedFile.name, b64);
+      m.textContent = r.ok ? ('上传成功：' + r.name) : ('上传失败：' + (r.error || ''));
+      if (r.ok) { pickedFile = null; $('#filePick').value = ''; $('#filePickName').textContent = '未选择'; renderFiles(); }
+    } catch (e) { m.textContent = '上传失败：' + e.message; }
+  });
+  if ($('#fileList')) $('#fileList').addEventListener('click', async function (e) {
+    var send = e.target.closest('[data-send-file]');
+    if (send) {
+      var id = send.dataset.sendFile, name = send.dataset.sendName;
+      var sel = $('#fileList').querySelector('[data-send-class="' + id + '"]');
+      var key = sel && sel.value;
+      if (!key) { toast('请选择班级'); return; }
+      var dir = prompt('下发到一体机的目录（留空用默认 C:\\班务大屏文件）：', 'C:\\班务大屏文件');
+      if (dir === null) return;
+      if (!confirm('确定把「' + name + '」下发到该班级吗？代理在线时会自动下载。')) return;
+      try {
+        var r = await CloudAPI.sendFile(id, key, dir || 'C:\\班务大屏文件');
+        toast(r.ok ? '已下发，可在运维台查看回执' : ('下发失败：' + (r.error || '')));
+      } catch (err) { toast('下发失败：' + err.message); }
+      return;
+    }
+    var del = e.target.closest('[data-del-file]');
+    if (del) {
+      if (!confirm('确定删除该文件吗？已下发到一体机的副本不受影响。')) return;
+      try { await CloudAPI.deleteFile(del.dataset.delFile); renderFiles(); toast('已删除'); }
+      catch (err) { toast('删除失败：' + err.message); }
+    }
+  });
+
+  // E8：宫格配置（勾选显示 + 排序）
+  if ($('#launcherList')) $('#launcherList').addEventListener('change', function (e) {
+    var cb = e.target.closest('[data-launcher-on]'); if (!cb || cb.disabled) return;
+    var c = launcherCfg(); var id = cb.dataset.launcherOn;
+    c.hidden = c.hidden.filter(function (x) { return x !== id; });
+    if (!cb.checked) c.hidden.push(id);
+    renderLauncherCfg();
+  });
+  if ($('#launcherList')) $('#launcherList').addEventListener('click', function (e) {
+    var up = e.target.closest('[data-launcher-up]'), down = e.target.closest('[data-launcher-down]');
+    var i = up ? +up.dataset.launcherUp : (down ? +down.dataset.launcherDown : -1);
+    if (i < 0) return;
+    var c = launcherCfg(); var j = up ? i - 1 : i + 1;
+    if (j < 0 || j >= c.order.length) return;
+    var t = c.order[i]; c.order[i] = c.order[j]; c.order[j] = t;
+    renderLauncherCfg();
+  });
+  if ($('#launcherSave')) $('#launcherSave').addEventListener('click', async function () {
+    if (await save()) toast('宫格配置已保存，大屏约 5 秒同步');
+  });
+  // 工具调用配置
+  if ($('#toolAdd')) $('#toolAdd').addEventListener('click', function () {
+    var name = ($('#toolName').value || '').trim();
+    var icon = ($('#toolIcon').value || '🔧').trim() || '🔧';
+    var action = $('#toolAction').value;
+    var value = ($('#toolValue').value || '').trim();
+    if (!name) { toast('请填写工具名称'); return; }
+    if (!value) { toast('请填写工具标识 / 页面 / 网址'); return; }
+    if (action === 'url' && !/^https?:\/\//i.test(value)) { toast('外部链接需以 http:// 或 https:// 开头'); return; }
+    toolList().push({ name: name, icon: icon, action: action, value: value });
+    $('#toolName').value = ''; $('#toolValue').value = '';
+    renderToolCfg(); toast('已添加，点「保存工具配置」生效');
+  });
+  if ($('#toolList')) $('#toolList').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tool-del]'); if (!b) return;
+    toolList().splice(+b.dataset.toolDel, 1); renderToolCfg();
+  });
+  if ($('#toolSave')) $('#toolSave').addEventListener('click', async function () {
+    if (await save()) toast('工具配置已保存，大屏约 5 秒同步');
+  });
+
+  // E7：寄语库
+  if ($('#quoteAdd')) $('#quoteAdd').addEventListener('click', async function () {
+    var text = ($('#quoteText').value || '').trim();
+    if (!text) { toast('请输入寄语'); return; }
+    if (text.length > 90) { toast('寄语不能超过 90 字'); return; }
+    state.quotes = state.quotes || [];
+    state.quotes.push({ text: text, category: $('#quoteCat').value || '自定义' });
+    $('#quoteText').value = '';
+    renderQuotes(); if (await save()) toast('寄语已添加，大屏将自动同步');
+  });
+  if ($('#quoteCat')) $('#quoteCat').addEventListener('change', function () { quoteSuggestIdx = 0; renderQuoteSuggest(); });
+  if ($('#quoteRandom')) $('#quoteRandom').addEventListener('click', function (e) {
+    e.preventDefault(); quoteSuggestIdx++; renderQuoteSuggest();
+  });
+  if ($('#quoteSuggest')) $('#quoteSuggest').addEventListener('click', function (e) {
+    if (e.target.tagName === 'SPAN' && e.target.textContent) $('#quoteText').value = e.target.textContent;
+  });
+  if ($('#quoteList')) $('#quoteList').addEventListener('click', async function (e) {
+    var b = e.target.closest('[data-del-quote]'); if (!b) return;
+    state.quotes.splice(+b.dataset.delQuote, 1);
+    renderQuotes(); if (await save()) toast('寄语已删除');
+  });
+
+  // E5：PIN 设置 / 清除
+  if ($('#pinSet')) $('#pinSet').addEventListener('click', async function () {
+    var pin = ($('#pinInput').value || '').trim();
+    if (!/^\d{4,8}$/.test(pin)) { toast('PIN 需 4–8 位数字'); return; }
+    if (!confirm('确定设置/修改设置面板 PIN 吗？请务必记住，忘记后只能由管理员清除。')) return;
+    try {
+      await CloudAPI.settingsPin().set(pin);
+      $('#pinInput').value = '';
+      markPinUnlocked(); refreshPinStatus(); toast('PIN 已设置');
+    } catch (e) { toast('设置失败：' + e.message); }
+  });
+  if ($('#pinClear')) $('#pinClear').addEventListener('click', async function () {
+    var pin = ($('#pinInput').value || '').trim();
+    if (!pin) { toast('请输入当前 PIN 以确认清除'); return; }
+    if (!confirm('确定清除设置面板 PIN 吗？清除后任何人都能修改班级信息与布局。')) return;
+    try {
+      await CloudAPI.settingsPin().clear(pin);
+      $('#pinInput').value = ''; refreshPinStatus(); toast('PIN 已清除');
+    } catch (e) { toast('清除失败：' + e.message); }
+  });
   $('#reloadUsers').addEventListener('click', renderAdminPanel);
   $('#userList').addEventListener('change', async function (e) {
     var cb = e.target.closest('[data-assign-user]'); if (!cb) return;
@@ -1493,13 +2224,46 @@
     var roleBtn = e.target.closest('[data-set-role]');
     if (roleBtn) {
       var toAdmin = roleBtn.dataset.nextRole === 'admin';
+      var toSubject = roleBtn.dataset.nextRole === 'subject_teacher';
       var label = (roleBtn.textContent || '').trim();
-      var tip = '确定把该用户' + label + '吗？' + (toAdmin ? '\n\n管理员可管理所有班级。' : '\n\n设为班主任后，还需勾选下方班级才会出现对应大屏。');
+      var tip = '确定把该用户' + label + '吗？' +
+        (toAdmin ? '\n\n管理员可管理所有班级。' :
+         toSubject ? '\n\n科任老师仅能编辑所教学科的作业与消消乐，需在上方填写任教学科。' :
+         '\n\n设为班主任后，还需勾选下方班级才会出现对应大屏。');
       if (!confirm(tip)) return;
       try {
         await CloudAPI.setUserRole(roleBtn.dataset.setRole, roleBtn.dataset.nextRole);
         await initAccess(); await renderAdminPanel(); toast('已' + label);
       } catch (err) { toast('操作失败：' + err.message); }
+      return;
+    }
+    // E6：保存科任老师任教学科
+    var subBtn = e.target.closest('[data-save-subjects]');
+    if (subBtn) {
+      var input = $('#userList').querySelector('[data-subjects="' + subBtn.dataset.saveSubjects + '"]');
+      var subjects = ((input && input.value) || '').split(/[,，]/).map(function (s) { return s.trim(); }).filter(Boolean);
+      try {
+        var uid = subBtn.dataset.saveSubjects;
+        var userRow = (window.__adminUsers || []).filter(function (u) { return u.user_id === uid; })[0];
+        var keys = userRow && userRow.classes && userRow.classes.length ? userRow.classes : [];
+        if (!keys.length) { toast('请先勾选该科任老师的班级'); return; }
+        for (var i = 0; i < keys.length; i++) await CloudAPI.assignSubjects(uid, keys[i], subjects);
+        toast('任教学科已保存：' + subjects.join('、'));
+        await renderAdminPanel();
+      } catch (err) { toast('保存失败：' + err.message); }
+      return;
+    }
+    // E2：管理员重置密码
+    var rstBtn = e.target.closest('[data-reset-pwd]');
+    if (rstBtn) {
+      var name = rstBtn.dataset.resetName || '该用户';
+      if (!confirm('确定重置「' + name + '」的密码吗？\n\n重置后该账号所有登录立即失效，必须由管理员线下告知新密码后才能重新登录。')) return;
+      var np = prompt('输入新密码（需满足强度：8 位以上，含字母、数字与符号）：');
+      if (!np) return;
+      try {
+        await CloudAPI.resetUserPassword(rstBtn.dataset.resetPwd, np);
+        toast('密码已重置，请线下分发新密码');
+      } catch (err) { toast('重置失败：' + err.message); }
       return;
     }
     var delBtn = e.target.closest('[data-delete-user]');

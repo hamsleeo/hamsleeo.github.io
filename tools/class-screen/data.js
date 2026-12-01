@@ -162,6 +162,8 @@
       /* schedule 为兼容旧数据的“当日课表”；新数据以 weeklySchedule（周一~周日）为准 */
       schedule: baseSchedule,
       weeklySchedule: weeklySchedule,
+      /* M8-I：后台拖入整张课表图片 OCR 后的各班课务 { 班级: { 1:[科目...], ..., 5:[...] } }，大屏「各班课务」读取此字段 */
+      schoolSchedule: {},
       /* 作息时间预设：各节次上下课时间，教师端可改 */
       periods: defaultPeriods,
       homework: [
@@ -186,6 +188,13 @@
         { task: '拖地', names: '赵一鸣、孙悦' },
         { task: '摆放桌椅', names: '李明轩' },
         { task: '关窗断电', names: '王思远、周小满' }
+      ],
+      /* E7 教师寄语库：大屏「每日寄语」轮播与本字段共用同一数据源。
+         每条 { text, category }，category 为 6 类之一或「自定义」；text ≤ 90 字。 */
+      quotes: [
+        { text: '今天的努力，是明天的底气。', category: '学习激励' },
+        { text: '慢慢来，比较快；每一步都算数。', category: '习惯养成' },
+        { text: '你认真听讲的样子，真的很棒。', category: '关爱鼓励' }
       ],
       countdown: { title: '班级读书分享会', date: dateStr(10) },
       announcements: [
@@ -317,29 +326,20 @@
     rose:     { name: '玫瑰红', a: '#2a1620', b: '#4a2033', c: '#7a3048', accent: '#ff9ec0', accent2: '#ffd08a' },
     mint:     { name: '薄荷绿', a: '#112421', b: '#1a3a33', c: '#2c5f50', accent: '#8fe3c6', accent2: '#d4f0a8' }
   };
+  /* E7：6 类推荐寄语库（供后台一键加入，与大屏轮播共用同一份 state.quotes） */
+  global.QUOTE_CATEGORIES = ['学习激励', '品格培养', '习惯养成', '关爱鼓励', '班级凝聚', '长期发展'];
+  global.QUOTE_SUGGESTIONS = {
+    学习激励: ['书山有路勤为径，学海无涯苦作舟。', '每一次提问，都是思考在发光。', '把今天的任务完成，就是对未来最好的投资。'],
+    品格培养: ['诚实比满分更珍贵。', '长得漂亮是优势，活得漂亮是本事。', '真正的强大，是敢于承认自己的不足。'],
+    习惯养成: ['今日事今日毕，别把麻烦留给明天的自己。', '专注十分钟，胜过走神一整天。', '整理好桌面，也整理好心情。'],
+    关爱鼓励: ['你已经很棒了，再坚持一下会更好。', '慢一点没关系，老师一直都在。', '犯错不可怕，可怕的是不敢重新开始。'],
+    班级凝聚: ['一个人走得快，一群人走得远。', '我们班最好的样子，是每个人都被看见。', '为同学的进步鼓掌，也是在为自己加油。'],
+    长期发展: ['不为眼前的分数，只为将来的自己。', '今天多学一点，明天多一个选择。', '愿你走出半生，归来仍是少年。']
+  };
   global.WALLPAPERS = {
-    /* 透明模式专用：无图时完全透出底层/桌面 */
+    /* 用户确认（2026-12-01）：移除全部内置背景图，仅保留「透明玻璃模式」与「上传自定义图片」。
+       glass=无图透出桌面；gradient=纯色兜底（css:none，不引用任何图片资源）。 */
     glass:     { name: '纯透明', css: 'none' },
-    /* 内置背景图片：班主任可直接在后台选用，也可上传自己的图片 */
-    bgmint:    { name: '青柠薄雾', css: 'url("backgrounds/mist.svg")' },
-    bgsunrise: { name: '晨曦暖阳', css: 'url("backgrounds/sunrise.svg")' },
-    bgocean:   { name: '蓝屿晨光', css: 'url("backgrounds/ocean.svg")' },
-    bgsakura:  { name: '樱花微风', css: 'url("backgrounds/sakura.svg")' },
-    bgaurora:  { name: '星海夜航', css: 'url("backgrounds/aurora.svg")' },
-    bggreen:   { name: '墨绿学堂', css: 'url("backgrounds/green.svg")' },
-    /* 浅色/中性背景——排在前面，与浅色主题搭配更柔和 */
-    gradient:  { name: '渐变', css: 'none' },
-    campus:    { name: '校园', css: 'linear-gradient(135deg, rgba(255,255,255,.5) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.5) 50%, rgba(255,255,255,.5) 75%, transparent 75%)' },
-    classroom: { name: '课堂', css: 'radial-gradient(circle at 20% 30%, rgba(255,255,255,.65) 0 8%, transparent 9%), radial-gradient(circle at 70% 70%, rgba(255,255,255,.45) 0 12%, transparent 13%)' },
-    dots:      { name: '星点', css: 'radial-gradient(rgba(255,255,255,.6) 1px, transparent 1px)' },
-    mintwash:  { name: '青雾', css: 'radial-gradient(1000px 700px at 15% 15%, rgba(160,255,220,.8) 0%, transparent 65%), radial-gradient(900px 600px at 90% 85%, rgba(160,220,255,.6) 0%, transparent 60%)' },
-    blush:     { name: '粉霞', css: 'linear-gradient(125deg, rgba(255,190,210,.7) 0%, rgba(255,220,190,.45) 55%, transparent 100%)' },
-    cloudwhite:{ name: '云白', css: 'radial-gradient(900px 600px at 20% 15%, rgba(255,255,255,.9) 0%, transparent 70%), radial-gradient(800px 500px at 85% 85%, rgba(235,245,255,.75) 0%, transparent 65%)' },
-    sunrise:   { name: '晨曦', css: 'linear-gradient(130deg, rgba(255,235,190,.75) 0%, rgba(255,205,170,.45) 55%, transparent 100%)' },
-    peachglow: { name: '蜜桃光', css: 'radial-gradient(900px 600px at 18% 18%, rgba(255,215,190,.85) 0%, transparent 65%), radial-gradient(800px 500px at 88% 82%, rgba(255,230,180,.6) 0%, transparent 65%)' },
-    ambermist: { name: '琥珀雾', css: 'linear-gradient(120deg, rgba(255,205,130,.7) 0%, rgba(255,170,120,.5) 55%, transparent 100%)' },
-    /* 偏艳色罩——保留但放到后面 */
-    golden:    { name: '鎏金', css: 'linear-gradient(125deg, rgba(255,215,120,.9) 0%, rgba(255,150,80,.6) 60%, transparent 100%)' },
-    sunset:    { name: '晚霞', css: 'linear-gradient(130deg, rgba(255,140,90,.9) 0%, rgba(200,90,170,.7) 55%, transparent 100%)' }
+    gradient:  { name: '纯色', css: 'none' }
   };
 })(window);

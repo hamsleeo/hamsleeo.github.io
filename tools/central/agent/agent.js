@@ -10,12 +10,14 @@
  */
 'use strict';
 const http = require('http');
+const fs = require('fs');
+const path = require('path');
 const { execFile } = require('child_process');
 
 const CENTER = process.env.CENTER_URL || 'http://127.0.0.1:8080';
 const TOKEN = process.env.AGENT_TOKEN || '';
 const KEY = process.env.AGENT_KEY || 'class1';
-const VERSION = '8.0.2-M8F';
+const VERSION = '8.0.5-M8I';
 const HEARTBEAT_MS = 30000;
 const POLL_MS = 2000;
 
@@ -31,6 +33,35 @@ function api(path, method, body) {
       res.on('end', () => { let j = null; try { j = JSON.parse(buf); } catch (e) {} resolve({ status: res.statusCode, json: j }); });
     });
     r.on('error', reject); if (data) r.write(data); r.end();
+  });
+}
+
+// 从中心下载文件二进制（代理令牌鉴权），零依赖 http
+function downloadFile(fileId, fileName, targetDir) {
+  return new Promise((resolve) => {
+    const u = new URL('/api/files/download?id=' + encodeURIComponent(fileId), CENTER);
+    const r = http.request({ hostname: u.hostname, port: u.port, path: u.pathname + u.search,
+      method: 'GET', headers: { 'Authorization': 'Bearer ' + TOKEN } }, res => {
+      if (res.statusCode !== 200) {
+        res.resume();
+        return resolve({ ok: false, error: '下载失败 HTTP ' + res.statusCode });
+      }
+      const chunks = [];
+      res.on('data', c => chunks.push(c));
+      res.on('end', () => {
+        try {
+          const dir = path.resolve(targetDir || 'C:\\班务大屏文件');
+          fs.mkdirSync(dir, { recursive: true });
+          // 文件名清洗：去路径分隔符，防目录穿越
+          const safe = String(fileName || 'file.bin').replace(/[\\/:*?"<>|]/g, '_').slice(0, 120);
+          const dest = path.join(dir, safe);
+          fs.writeFileSync(dest, Buffer.concat(chunks));
+          resolve({ ok: true, output: 'saved:' + dest, size: Buffer.concat(chunks).length });
+        } catch (e) { resolve({ ok: false, error: '写入失败：' + e.message }); }
+      });
+    });
+    r.on('error', e => resolve({ ok: false, error: '网络错误：' + e.message }));
+    r.end();
   });
 }
 
@@ -93,6 +124,14 @@ async function execute(cmd, params) {
     }
     case 'cancelShutdown':
       return runPower('shutdown.exe /a');
+    // 文件传输：从中心下载文件到班级一体机指定目录（普通命令，无需高危双确认）
+    case 'transferFile': {
+      const fileId = String((params && params.fileId) || '');
+      const fileName = String((params && params.fileName) || 'file.bin');
+      const targetDir = String((params && params.targetDir) || 'C:\\班务大屏文件');
+      if (!fileId) return { ok: false, error: '缺少文件 ID' };
+      return downloadFile(fileId, fileName, targetDir);
+    }
     default:
       return { ok: false, error: '代理不支持的命令：' + cmd };
   }

@@ -59,12 +59,15 @@
       st.weeklySchedule = ws;
     }
     if (!st.leaves) st.leaves = [];
+    if (!st.schoolSchedule || typeof st.schoolSchedule !== 'object') st.schoolSchedule = {};
     if (st.termStart == null) st.termStart = '';
-    // 透明玻璃模式 / 自定义背景：老数据首次升级时默认开启透明模式，并给一张柔和内置背景图
-    if (st.transparentMode == null) {
-      st.transparentMode = true;
-      if (!st.customBackground && (!st.wallpaper || st.wallpaper === 'gradient')) st.wallpaper = 'bgmint';
-    }
+    // 透明玻璃模式 / 自定义背景：老数据首次升级时默认开启透明模式。
+    // 用户已确认移除全部内置背景图：旧的内置 wallpaper 值统一回退为 glass（透出桌面/纯色）。
+    var BUILTIN_REMOVED = { bgmint:1, bgsunrise:1, bgocean:1, bgsakura:1, bgaurora:1, bggreen:1,
+      campus:1, classroom:1, dots:1, mintwash:1, blush:1, cloudwhite:1, sunrise:1,
+      peachglow:1, ambermist:1, golden:1, sunset:1 };
+    if (BUILTIN_REMOVED[st.wallpaper]) st.wallpaper = 'glass';
+    if (st.transparentMode == null) st.transparentMode = true;
     if (typeof st.customBackground !== 'string') st.customBackground = '';
     // 喊话样式：老数据补默认模板（背景色留空=用模板默认）
     if (!st.shoutStyle || typeof st.shoutStyle !== 'object') st.shoutStyle = { template: 'classic', bgColor: '' };
@@ -351,6 +354,61 @@
         '<div class="sc-subject">' + esc(actualSubject(c)) + '</div>' +
         '<div class="sc-time">' + esc(c.start) + '–' + esc(c.end) + '</div></div>';
     }).join('') : '<div class="schedule-empty">今天没有排课，好好安排自习吧 ✨</div>';
+  }
+  /* M8-I 各班课务：后台拖入课表图片 OCR 后写入 state.schoolSchedule，大屏在此显示 */
+  function schoolScheduleNames() {
+    var map = state.schoolSchedule;
+    return map && typeof map === 'object' ? Object.keys(map) : [];
+  }
+  function schoolScheduleSubjects(entry) {
+    var key = todayKey(); if (key > 5) key = 1;
+    var list = (entry && entry[key] || []).filter(Boolean);
+    if (!list.length) {
+      for (var d = 1; d <= 5 && !list.length; d++) list = (entry && entry[d] || []).filter(Boolean);
+    }
+    return list;
+  }
+  function renderSchoolSchedule() {
+    var btn = $('#schoolScheduleBtn'), strip = $('#schoolScheduleStrip');
+    var names = schoolScheduleNames();
+    if (!btn || !strip) return;
+    btn.hidden = !names.length; strip.hidden = !names.length;
+    if (!names.length) return;
+    var cur = String(state.className || '').trim();
+    var html = names.map(function (name) {
+      var subjects = schoolScheduleSubjects(state.schoolSchedule[name]);
+      return '<button class="school-schedule-chip' + (name === cur ? ' current' : '') + '" data-school-class="' + esc(name) + '">' +
+        '<b>' + esc(name) + '</b>' + esc(subjects.slice(0, 4).join('、') || '暂无课务') + '</button>';
+    }).join('');
+    strip.innerHTML = html;
+  }
+  function renderSchoolScheduleTable(focus) {
+    var host = $('#schoolScheduleTable'); if (!host) return;
+    var names = schoolScheduleNames(), map = state.schoolSchedule || {};
+    var filters = '<div class="school-filter-bar"><button data-school-filter=""' + (focus ? '' : ' class="active"') + '>全部班级</button>' +
+      names.map(function (n) {
+        return '<button data-school-filter="' + esc(n) + '"' + (focus === n ? ' class="active"' : '') + '>' + esc(n) + '</button>';
+      }).join('') + '</div>';
+    var shown = focus ? names.filter(function (n) { return n === focus; }) : names;
+    var table = '<table class="school-schedule-table"><thead><tr><th style="width:92px">班级</th>' +
+      ['周一','周二','周三','周四','周五'].map(function (d) { return '<th>' + d + '</th>'; }).join('') + '</tr></thead><tbody>';
+    shown.forEach(function (name) {
+      table += '<tr><td>' + esc(name) + '</td>';
+      for (var d = 1; d <= 5; d++) {
+        var list = (map[name][d] || []).filter(Boolean);
+        table += '<td>' + (list.length ? list.map(function (s) { return '<span>' + esc(s) + '</span>'; }).join('') : '—') + '</td>';
+      }
+      table += '</tr>';
+    });
+    host.innerHTML = filters + table + '</tbody></table>';
+  }
+  function openSchoolSchedule(name) {
+    var overlay = $('#schoolScheduleOverlay'); if (!overlay) return;
+    renderSchoolScheduleTable(name || '');
+    overlay.hidden = false;
+  }
+  function closeSchoolSchedule() {
+    var overlay = $('#schoolScheduleOverlay'); if (overlay) overlay.hidden = true;
   }
   function weekNumber() {
     var d = new Date();
@@ -694,7 +752,7 @@
   }
 
   function renderAll() {
-    renderShell(); renderSchedule(); renderCurrent(); renderHomework(); renderDuty(); renderCountdown();
+    renderShell(); renderSchedule(); renderSchoolSchedule(); renderCurrent(); renderHomework(); renderDuty(); renderCountdown();
     renderOverview(); renderRadar(); renderGroups(); renderModels(); renderFun(); renderNotice(); renderLeave(); renderAttention();
     setupEditActions();
     applyTheme(); applyLayout(); applyPanelRects(); applyModuleStyles();
@@ -1220,6 +1278,20 @@
     if (confirm('确定恢复演示数据？当前修改会被覆盖。')) resetData();
   });
   function resetData() { state = createDefaultState(); localStorage.removeItem(KEY); syncSettingsInputs(); renderAll(); toast('已恢复演示数据'); }
+
+  // M8-I 各班课务入口与弹层
+  if ($('#schoolScheduleBtn')) $('#schoolScheduleBtn').addEventListener('click', function () { openSchoolSchedule(''); });
+  if ($('#schoolScheduleStrip')) $('#schoolScheduleStrip').addEventListener('click', function (e) {
+    var chip = e.target.closest('[data-school-class]'); if (chip) openSchoolSchedule(chip.dataset.schoolClass);
+  });
+  if ($('#schoolScheduleClose')) $('#schoolScheduleClose').addEventListener('click', closeSchoolSchedule);
+  if ($('#schoolScheduleOverlay')) $('#schoolScheduleOverlay').addEventListener('click', function (e) {
+    if (e.target === this) closeSchoolSchedule();
+  });
+  if ($('#schoolScheduleTable')) $('#schoolScheduleTable').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-school-filter]'); if (b) renderSchoolScheduleTable(b.dataset.schoolFilter);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSchoolSchedule(); });
 
   $('#btnAddModule').addEventListener('click', function () {
     var root = $('#modalRoot');

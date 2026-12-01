@@ -55,7 +55,7 @@ function copyDir(src, dst, skip) {
     else fs.copyFileSync(s, d);
   });
 }
-const skip = n => n === 'node_modules' || n === 'data' || n === 'backups' || /\.log$/.test(n) || n === 'data-test';
+const skip = n => n === 'node_modules' || n === 'data' || n === 'backups' || /\.log$/.test(n) || /^data(-.*)?-test$/.test(n) || /^__.*_test\.html$/.test(n);
 copyDir(siteDir, path.join(outDir, 'site', 'teacher-toolbox', 'tools', 'class-screen'), skip);
 copyDir(centralDir, path.join(outDir, 'central'), skip);
 console.log('  源码已复制（排除 data/node_modules/日志）');

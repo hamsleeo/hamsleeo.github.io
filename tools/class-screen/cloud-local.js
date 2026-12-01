@@ -202,6 +202,42 @@
     hideCloudOnlyAuth();
   }
 
+  /* M8-I 新增能力（均仅本地集中版）：管理员重置密码 / 设置 PIN / 命令回执 / 值日录入 */
+  function resetUserPassword(userId, newPassword) {
+    return api('/api/users/' + encodeURIComponent(userId) + '/reset-password',
+      { method: 'POST', body: { newPassword: newPassword } });
+  }
+  function settingsPin(key) {
+    var base = '/api/settings-pin/' + encodeURIComponent(key || getBoardKey());
+    return {
+      status: function () { return api(base, { allow404: true }); },
+      set: function (pin) { return api(base, { method: 'POST', body: { pin: pin } }); },
+      verify: function (pin) { return api(base, { method: 'PUT', body: { pin: pin } }); },
+      clear: function (pin) { return api(base, { method: 'DELETE', body: { pin: pin } }); }
+    };
+  }
+  function listCommands(key) {
+    return api('/api/agent/commands' + (key ? '?key=' + encodeURIComponent(key) : ''));
+  }
+  function saveDuty(key, duty) {
+    return api('/api/duty', { method: 'POST', body: { key: key || getBoardKey(), duty: duty } });
+  }
+  function assignSubjects(userId, key, subjects) {
+    return api('/api/users/' + encodeURIComponent(userId) + '/assign',
+      { method: 'POST', body: { boardKey: key, subjects: subjects } });
+  }
+  // 文件传输：上传（base64）/ 列表 / 下发到班级代理 / 删除
+  function listFiles() { return api('/api/files'); }
+  function uploadFile(name, dataBase64) {
+    return api('/api/files/upload', { method: 'POST', body: { name: name, data: dataBase64 } });
+  }
+  function sendFile(id, key, targetDir) {
+    return api('/api/files/send', { method: 'POST', body: { id: id, key: key, targetDir: targetDir } });
+  }
+  function deleteFile(id) {
+    return api('/api/files/delete', { method: 'POST', body: { id: id } });
+  }
+
   global.CloudAPI = {
     init: function () { return true; },
     ready: function () { return true; },
@@ -214,6 +250,9 @@
     updateMyName: updateMyName,
     assignTeacher: assignTeacher, removeAssignment: removeAssignment,
     setUserRole: setUserRole, createClass: createClass,
+    resetUserPassword: resetUserPassword, settingsPin: settingsPin,
+    listCommands: listCommands, saveDuty: saveDuty, assignSubjects: assignSubjects,
+    listFiles: listFiles, uploadFile: uploadFile, sendFile: sendFile, deleteFile: deleteFile,
     listBlocked: listBlocked, deleteTeacher: deleteTeacher, restoreTeacher: restoreTeacher,
     getSession: getSession, restoreAuth: restoreAuth,
     signInWithWorkBuddy: signInWithWorkBuddy,

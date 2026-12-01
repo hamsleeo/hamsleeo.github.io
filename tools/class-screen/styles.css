@@ -849,3 +849,40 @@ body.transparent-wall #viewport { background: transparent; }
 .ce-quote{padding:14px 18px;font-size:16px;line-height:1.7;font-style:italic;color:#3b4658;min-height:56px}
 .ce-wheel{padding:18px;text-align:center;font-size:20px;font-weight:700;min-height:60px;line-height:60px;color:#c2410c}
 .panel-central-enhance{display:flex;flex-direction:column}
+
+/* M8-I 课表拖拽导入 */
+.drop-zone{border:2px dashed #b9cbe4;border-radius:12px;padding:16px;text-align:center;background:#f8fbff;margin-top:12px;transition:border-color .15s,background .15s}
+.drop-zone.dragover{border-color:#3f8dff;background:#eaf2ff}
+.drop-zone .dz-title{font-size:14px;font-weight:600;color:#3f8dff}
+.drop-zone .dz-hint{font-size:12px;color:#7a8699;margin-top:6px;line-height:1.6}
+.school-schedule-preview{margin-top:12px;border:1px solid #d8e5f7;background:#f7fbff}
+.school-schedule-preview h2{margin:0 0 8px}
+.school-schedule-preview-body{max-height:260px;overflow:auto}
+.school-preview-row{display:grid;grid-template-columns:80px 1fr;gap:10px;padding:8px 0;border-bottom:1px dashed #dbe5f2}
+.school-preview-row:last-child{border-bottom:0}
+.school-preview-class{color:#2f6fb0;font-size:13px;padding-top:4px}
+.school-preview-days{display:grid;grid-template-columns:repeat(5,minmax(110px,1fr));gap:8px}
+.school-preview-day{background:#fff;border:1px solid #e2eaf5;border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.5;color:#46536a}
+.school-preview-day b{display:block;color:#5b6b82;margin-bottom:3px}
+
+/* M8-I 大屏「各班课务」 */
+#schoolScheduleBtn[hidden],#schoolScheduleStrip[hidden],.school-schedule-overlay[hidden]{display:none!important}
+.school-schedule-strip{flex:0 0 auto;display:flex;gap:6px;padding:0 14px 6px;overflow-x:auto;min-height:26px;scrollbar-width:thin}
+.school-schedule-chip{flex:0 0 auto;background:rgba(127,214,192,.12);border:1px solid rgba(127,214,192,.32);border-radius:8px;padding:2px 8px;font-size:12px;line-height:18px;color:#eaf2ff;cursor:pointer;white-space:nowrap}
+.school-schedule-chip b{color:var(--accent);margin-right:5px}
+.school-schedule-chip.current{border-color:var(--accent-2);background:rgba(255,201,122,.14)}
+#screen[data-light="1"] .school-schedule-chip{color:#334155}
+.school-schedule-overlay{position:fixed;inset:0;z-index:80;background:rgba(12,24,40,.48);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center}
+.school-schedule-dialog{position:relative;width:min(1120px,92vw);max-height:82vh;overflow:auto;background:rgba(255,255,255,.97);border:1px solid rgba(255,255,255,.8);border-radius:16px;padding:18px 22px;box-shadow:0 24px 70px rgba(0,0,0,.28);color:#263244}
+#screen[data-light="0"] .school-schedule-dialog{background:rgba(24,36,52,.97);border-color:rgba(255,255,255,.12);color:#eaf2ff}
+.school-schedule-dialog h3{margin:0 0 4px;font-size:18px;color:var(--accent)}
+.school-schedule-dialog .hint{font-size:12px;opacity:.75;margin-bottom:10px}
+.school-schedule-close{position:absolute;top:12px;right:14px;border:0;background:none;font-size:24px;line-height:1;color:inherit;cursor:pointer}
+.school-schedule-table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.school-schedule-table th,.school-schedule-table td{border:1px solid rgba(120,140,170,.26);padding:7px 8px;text-align:left;vertical-align:top;line-height:1.55}
+.school-schedule-table th{background:rgba(127,214,192,.14);white-space:nowrap}
+.school-schedule-table td:first-child{font-weight:700;color:var(--accent);white-space:nowrap}
+.school-schedule-table td span{display:inline-block;margin:0 5px 3px 0;padding:1px 6px;border-radius:6px;background:rgba(127,214,192,.12)}
+.school-filter-bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.school-filter-bar button{border:1px solid rgba(120,140,170,.3);background:transparent;color:inherit;border-radius:7px;padding:4px 10px;font-size:12px;cursor:pointer}
+.school-filter-bar button.active{border-color:var(--accent);background:rgba(127,214,192,.16);color:var(--accent);font-weight:700}

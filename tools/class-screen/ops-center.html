@@ -54,6 +54,28 @@
   </div>
 
   <div class="card" style="margin-bottom:20px">
+    <h3>本班设备操作（常规）</h3>
+    <div class="sub" style="margin-bottom:8px">管理员可管全部班级，班主任仅本班；喊话需填内容，闹钟需填分钟数。以下命令无需高危双确认。</div>
+    <div style="margin-top:8px">
+      <select id="normalClass" disabled><option>暂无在线代理</option></select>
+      <input id="shoutText" maxlength="120" placeholder="喊话内容" style="background:#0b1220;border:1px solid #334155;color:#e8edf5;border-radius:8px;padding:9px 12px;font-size:13px;min-width:220px" />
+      <button id="btnShout" disabled onclick="doNormal('shout')">喊话</button>
+      <button id="btnLock" disabled onclick="doNormal('lockScreen')">锁屏</button>
+      <button id="btnSnap" disabled onclick="doNormal('snapshot')">快照</button>
+      <button id="btnAlarm" disabled onclick="doNormal('alarm')">闹钟</button>
+      <input id="alarmMin" type="number" min="1" max="120" value="5" title="闹钟分钟数" style="width:70px;background:#0b1220;border:1px solid #334155;color:#e8edf5;border-radius:8px;padding:9px;font-size:13px" />
+      <button id="btnReload" disabled onclick="doNormal('reloadUI')">刷新界面</button>
+    </div>
+    <div id="normalResult" class="sub" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card" style="margin-bottom:20px">
+    <h3>命令执行回执</h3>
+    <div id="cmdReceipts" class="sub">加载中…</div>
+    <button onclick="loadReceipts()" style="margin-top:8px">刷新回执</button>
+  </div>
+
+  <div class="card" style="margin-bottom:20px">
     <h3>高危运维（受控）</h3>
     <div id="powerHint" class="sub">加载配置…</div>
     <div style="margin-top:10px">
@@ -148,7 +170,9 @@
       $('#version').textContent=(v.version&&v.version.version)||'—';
       $('#commit').textContent='基线 '+((v.version&&v.version.baseCommit)||'-');
     });
-    loadAgents();loadBackups();loadPowerConfig();loadPowerAudit();
+    loadAgents();loadBackups();loadPowerConfig();loadPowerAudit();loadReceipts();
+    // E3：每 6 秒轮询一次命令回执，下发后无需手动刷新
+    setInterval(loadReceipts, 6000);
     // 班主任只看本班设备控制，备份/恢复属管理员能力
     api('/api/auth/session').then(function(s){
       if(s.user && s.user.role === 'teacher'){
@@ -172,6 +196,15 @@
         sel.dataset.online=online.length?'1':'0';
         sel.disabled=!(powerCfg&&powerCfg.enabled&&online.length);
       }
+      // E1：常规命令下拉与按钮（不依赖高危开关，只看在线代理）
+      var nsel=$('#normalClass');
+      if(nsel){
+        nsel.innerHTML=online.length?online.map(function(a){return '<option value="'+esc(a.key)+'">'+esc(a.key)+'</option>'}).join(''):'<option>暂无在线代理</option>';
+        nsel.dataset.online=online.length?'1':'0';
+      }
+      ['btnShout','btnLock','btnSnap','btnAlarm','btnReload'].forEach(function(id){
+        var b=$('#'+id); if(b) b.disabled=!online.length;
+      });
       syncPowerButtons();
     });
   }
@@ -214,6 +247,44 @@
         return '<div class="backup-item">'+b.name+' · '+(b.size/1024).toFixed(1)+' KB</div>'}).join('')||'暂无备份';
     });
   }
+  // E1：常规命令下发（喊话/锁屏/快照/闹钟/刷新界面）
+  window.doNormal=function(cmd){
+    var sel=$('#normalClass');var key=sel&&sel.value;
+    if(!key||sel.dataset.online!=='1'){alert('请选择在线班级');return}
+    var params={};
+    if(cmd==='shout'){
+      var text=($('#shoutText').value||'').trim();
+      if(!text){alert('请输入喊话内容');return}
+      params.text=text;params.duration=12;
+    }
+    if(cmd==='alarm'){
+      var min=Math.max(1,Math.min(120,+($('#alarmMin').value)||5));
+      params.minutes=min;
+    }
+    api('/api/agent/command',{method:'POST',body:JSON.stringify({
+      key:key,cmd:cmd,params:params,confirmed:true
+    })}).then(function(r){
+      $('#normalResult').textContent=r.ok
+        ? ('已下发 '+cmd+' 到 '+key+'（命令 '+(r.id||'')+'），可在下方查看回执')
+        : ('失败：'+(r.error||''));
+      if(r.ok){loadReceipts()}
+    }).catch(function(e){$('#normalResult').textContent='失败：'+e.message});
+  };
+  // E3：命令回执列表（含执行结果；服务重启后从持久回执补回）
+  window.loadReceipts=function(){
+    api('/api/agent/commands').then(function(r){
+      if(!r.ok){$('#cmdReceipts').textContent='需要登录';return}
+      var list=(r.commands||[]).slice(0,10);
+      var label={pending:'已下发',delivered:'已送达',done:'已完成'};
+      $('#cmdReceipts').innerHTML=list.length?list.map(function(c){
+        var t=new Date(c.createdAt).toLocaleString('zh-CN',{hour12:false});
+        var out=c.result&&(c.result.output||c.result.message||c.result.ok===true?'成功':'');
+        return '<div class="backup-item">'+esc(t)+' · '+esc(c.key)+' · '+esc(c.cmd)+
+          ' · <b style="color:'+(c.status==='done'?'#5ee0a8':'#ffb454')+'">'+esc(label[c.status]||c.status)+'</b>'+
+          (out?' · '+esc(String(out).slice(0,60)):'')+'</div>';
+      }).join(''):'暂无命令记录';
+    }).catch(function(){$('#cmdReceipts').textContent='回执读取失败'});
+  };
   window.doBackup=function(){
     api('/api/ops/backup',{method:'POST',body:JSON.stringify({confirmed:true,tag:'ops-center'})}).then(function(r){
       $('#opResult').textContent=r.ok?'备份成功：'+r.name:(r.error||'失败');loadBackups();
