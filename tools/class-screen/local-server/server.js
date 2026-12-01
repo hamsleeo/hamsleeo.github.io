@@ -24,6 +24,12 @@ const SESSION_DAYS = 30;
 const CENTRAL_OPS = process.env.CENTRAL_OPS === '1';
 const OPS_BACKUP = CENTRAL_OPS ? require('../../central/ops/backup.js') : null;
 const OPS_VERSION = CENTRAL_OPS ? require('../../central/ops/version.js') : null;
+const OPS_SECURITY = CENTRAL_OPS ? require('../../central/ops/security.js') : null;
+// M8-B：登录失败锁定器。锁定状态同时持久化到 db.loginGuards，重启不丢失。
+const LOGIN_GUARD = CENTRAL_OPS ? new OPS_SECURITY.LoginGuard({
+  threshold: Number(process.env.LOGIN_LOCK_THRESHOLD || 5),
+  lockMs: Number(process.env.LOGIN_LOCK_MINUTES || 15) * 60000
+}) : null;
 const CENTRAL_ROOT = path.resolve(__dirname, '../../central'); // tools/central（VERSION.json 所在）
 const BACKUP_INTERVAL_H = Number(process.env.BACKUP_INTERVAL_H || 6);
 if (CENTRAL_OPS) {
@@ -286,8 +292,26 @@ async function handleApi(req, res, urlObj) {
     if (!/^1\d{10}$/.test(phone)) return fail(res, 400, '请输入正确的 11 位手机号');
     if (password.length < 6) return fail(res, 400, '密码至少 6 位');
 
+    // M8-B：登录失败锁定检查（集中版启用）
+    const clientIp = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').toString().split(',')[0].trim();
+    if (LOGIN_GUARD) {
+      const g = LOGIN_GUARD.check(phone, clientIp);
+      if (!g.ok) {
+        const mins = Math.ceil(g.remainMs / 60000);
+        return fail(res, 429, '登录失败次数过多，账号已锁定，请 ' + mins + ' 分钟后再试');
+      }
+    }
+
     let u = db.users.find(x => x.phone === phone);
     if (!u) {
+      // M8-B 集中版：关闭「首个登录自动成管理员 / 任意手机号自动注册」，防止任何人注册进系统
+      if (CENTRAL_OPS) {
+        if (LOGIN_GUARD) {
+          const f = LOGIN_GUARD.fail(phone, clientIp);
+          if (f.locked) return fail(res, 429, '登录失败次数过多，账号已锁定，请 15 分钟后再试');
+        }
+        return fail(res, 401, '手机号或密码错误');
+      }
       if (db.blocklist.some(b => b.phone === phone)) return fail(res, 403, '该账号已被停用，请联系管理员恢复');
       const role = db.users.length === 0 ? 'admin' : 'teacher';
       u = makeUser(phone, password, role, phone);
@@ -296,8 +320,16 @@ async function handleApi(req, res, urlObj) {
       console.log('[auth] 新用户注册：' + phone + ' → ' + role);
     } else {
       if (u.blocked) return fail(res, 403, '该账号已被停用，请联系管理员恢复');
-      if (hashPassword(password, u.salt) !== u.passwordHash) return fail(res, 401, '手机号或密码错误');
+      if (hashPassword(password, u.salt) !== u.passwordHash) {
+        if (LOGIN_GUARD) {
+          const f = LOGIN_GUARD.fail(phone, clientIp);
+          // 触发锁定的这一次也直接返回 429，不再泄露「密码错误」
+          if (f.locked) return fail(res, 429, '登录失败次数过多，账号已锁定，请 15 分钟后再试');
+        }
+        return fail(res, 401, '手机号或密码错误');
+      }
     }
+    if (LOGIN_GUARD) LOGIN_GUARD.success(phone, clientIp);
     const token = createSession(u);
     return sendJson(res, 200, {
       access_token: token,
@@ -324,7 +356,12 @@ async function handleApi(req, res, urlObj) {
     const body = await readBody(req);
     const oldPwd = String(body.oldPassword || '');
     const newPwd = String(body.newPassword || '');
-    if (newPwd.length < 6) return fail(res, 400, '新密码至少 6 位');
+    if (CENTRAL_OPS) {
+      const strong = OPS_SECURITY.validatePassword(newPwd);
+      if (!strong.ok) return fail(res, 400, strong.error);
+    } else if (newPwd.length < 6) {
+      return fail(res, 400, '新密码至少 6 位');
+    }
     if (hashPassword(oldPwd, u.salt) !== u.passwordHash) return fail(res, 400, '原密码错误');
     u.salt = crypto.randomBytes(16).toString('hex');
     u.passwordHash = hashPassword(newPwd, u.salt);
