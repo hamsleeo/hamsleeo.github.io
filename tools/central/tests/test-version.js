@@ -15,7 +15,7 @@ function mkRoot(commit) {
   return d;
 }
 function writeVer(d, obj) { fs.writeFileSync(path.join(d, 'VERSION.json'), JSON.stringify(obj), 'utf8'); }
-const fullFeatures = { versionContract: 1, autoBackup: 1, taskScheduler: 1, tunnelGuardian: 1, strongPassword: 1, localProxy: 1 };
+const fullFeatures = { versionContract: 1, autoBackup: 1, taskScheduler: 1, tunnelGuardian: 1, strongPassword: 1, localProxy: 1, controlledPowerOps: 1 };
 
 console.log('=== M8-A 版本契约单测 ===');
 let d = mkRoot('b1c2361a'.padEnd(40, '0'));

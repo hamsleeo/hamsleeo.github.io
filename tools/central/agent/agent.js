@@ -1,6 +1,7 @@
 /* 班务大屏集中版 · 极简本机代理（各班一体机运行）
  * 职责：向中心 server 注册/心跳/轮询命令，执行白名单命令后回传结果。
- * 零依赖 Node；命令实际执行用 PowerShell（TTS/锁屏）与 HTTP 通知（刷新UI）。
+ * 零依赖 Node；命令实际执行用 PowerShell（TTS/锁屏/关机重启）与 HTTP 通知（刷新UI）。
+ * 关机/重启为高危受控命令：中心默认关闭，需总管理员下发，本机固定 5 分钟倒计时可取消。
  * 用法：
  *   set CENTER_URL=http://10.224.98.121:8080
  *   set AGENT_TOKEN=<与中心一致>
@@ -14,7 +15,7 @@ const { execFile } = require('child_process');
 const CENTER = process.env.CENTER_URL || 'http://127.0.0.1:8080';
 const TOKEN = process.env.AGENT_TOKEN || '';
 const KEY = process.env.AGENT_KEY || 'class1';
-const VERSION = '8.0.0-M8C';
+const VERSION = '8.0.1-M8E';
 const HEARTBEAT_MS = 30000;
 const POLL_MS = 2000;
 
@@ -38,6 +39,22 @@ function runPs(script) {
     execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', script],
       { windowsHide: true }, (err, stdout) => resolve({ ok: !err, output: String(stdout || '').slice(0, 300) }));
   });
+}
+// 高危命令专用：普通 runPs 只看 PowerShell 是否启动，shutdown.exe 失败会误报成功。
+// 这里显式读 $LASTEXITCODE，只有 0 才回传 ok=true。
+function runPower(script) {
+  return new Promise(resolve => {
+    const wrapped = script + '; $code=$LASTEXITCODE; if ($code -eq 0) { \'scheduled\' } else { \'FAILED:\' + $code }';
+    execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', wrapped],
+      { windowsHide: true }, (err, stdout, stderr) => {
+        const out = String(stdout || '') + String(stderr || '');
+        resolve({ ok: !err && /scheduled/.test(out), output: out.slice(0, 300) });
+      });
+  });
+}
+function psQuote(s) { return "'" + String(s).replace(/'/g, "''") + "'"; }
+function cleanReason(s) {
+  return String(s || '集中运维').replace(/[\r\n"'<>&|;`$]/g, ' ').replace(/\s+/g, ' ').slice(0, 80);
 }
 
 // 命令白名单实现：与服务端 agent.js COMMANDS 一致
@@ -66,6 +83,16 @@ async function execute(cmd, params) {
       const min = Math.max(1, Math.min(120, Number((params && params.minutes) || 5)));
       return runPs('timeout /t ' + (min * 60) + ' /nobreak >nul');
     }
+    // M8-E 高危命令：固定 5 分钟倒计时，期间可在运维台点「取消关机」。
+    // 倒计时秒数只认本地常量，忽略 params.countdownSec，防止调用方缩短取消窗口。
+    case 'shutdown':
+    case 'restart': {
+      const reason = cleanReason(params && params.reason);
+      const flag = cmd === 'restart' ? '/r' : '/s';
+      return runPower('shutdown.exe ' + flag + ' /t 300 /c ' + psQuote('集中运维：' + reason));
+    }
+    case 'cancelShutdown':
+      return runPower('shutdown.exe /a');
     default:
       return { ok: false, error: '代理不支持的命令：' + cmd };
   }

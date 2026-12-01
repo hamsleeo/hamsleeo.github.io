@@ -25,6 +25,9 @@
   .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:10}
   .modal-box{background:#182234;border:1px solid #334155;border-radius:12px;padding:24px;max-width:480px;width:90%}
   .modal-box h3{margin-top:0}.modal-box input{width:100%;padding:9px;background:#0b1220;border:1px solid #334155;color:#e8edf5;border-radius:6px;margin:8px 0}
+  select{background:#0b1220;border:1px solid #334155;color:#e8edf5;border-radius:8px;padding:9px 12px;font-size:13px;margin:4px 10px 4px 0;max-width:220px}
+  select:disabled,button:disabled{opacity:.45;cursor:not-allowed}
+  .warn-text{color:#ffb454;font-size:12px;line-height:1.7}
 </style>
 </head>
 <body>
@@ -50,6 +53,23 @@
     <div id="opResult" class="sub" style="margin-top:10px"></div>
   </div>
 
+  <div class="card" style="margin-bottom:20px">
+    <h3>高危运维（受控）</h3>
+    <div id="powerHint" class="sub">加载配置…</div>
+    <div style="margin-top:10px">
+      <select id="powerClass" disabled><option>暂无在线代理</option></select>
+      <button id="btnRestart" class="danger" disabled onclick="showPower('restart')">重启（5 分钟）</button>
+      <button id="btnShutdown" class="danger" disabled onclick="showPower('shutdown')">关机（5 分钟）</button>
+      <button id="btnCancelPower" disabled onclick="showPower('cancelShutdown')">取消关机/重启</button>
+    </div>
+    <div class="warn-text" style="margin-top:8px">仅总管理员可执行；必须填写原因；下发前自动备份中心数据；倒计时内可取消。所有操作写入审计。</div>
+  </div>
+
+  <div class="card" style="margin-bottom:20px">
+    <h3>高危操作审计</h3>
+    <div id="powerAudit" class="sub">加载中…</div>
+  </div>
+
   <div class="card">
     <h3>最近备份</h3>
     <div id="backups"></div>
@@ -68,10 +88,29 @@
   </div>
 </div>
 
+<div class="modal hidden" id="powerModal">
+  <div class="modal-box">
+    <h3 id="powerTitle">高危操作确认</h3>
+    <div class="warn-text" id="powerWarning"></div>
+    <div class="row" style="margin-top:10px"><span>目标班级</span><span id="powerTarget">—</span></div>
+    <div class="row"><span>倒计时</span><span>5 分钟（期间可在运维台取消）</span></div>
+    <div class="row"><span>执行前备份</span><span id="powerBackup">自动创建</span></div>
+    <label class="sub" style="display:block;margin-top:12px">操作原因（4–120 字，写入审计）</label>
+    <input id="powerReason" maxlength="120" placeholder="例如：放学后统一维护，已通知班主任">
+    <label class="sub" style="display:block;margin-top:6px"><input type="checkbox" id="powerAck" style="width:auto;margin:0 6px 0 0"> 我已确认当前未上课，并会在倒计时内完成取消或交接</label>
+    <div style="margin-top:14px">
+      <button class="danger" id="powerSubmit" onclick="doPower()">确认下发</button>
+      <button onclick="closePower()">取消</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function(){
   'use strict';
+  var powerCfg = null, powerCmd = '';
   function $(s){return document.querySelector(s)}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function token(){return localStorage.getItem('classScreenLocalToken')||''}
   function api(path,opt){opt=opt||{};var h=Object.assign({'Authorization':'Bearer '+token()},opt.headers||{});
     if(opt.body){h['Content-Type']='application/json'}
@@ -89,17 +128,54 @@
       $('#version').textContent=(v.version&&v.version.version)||'—';
       $('#commit').textContent='基线 '+((v.version&&v.version.baseCommit)||'-');
     });
-    loadAgents();loadBackups();
+    loadAgents();loadBackups();loadPowerConfig();loadPowerAudit();
   }
   function loadAgents(){
     api('/api/agent/agents').then(function(r){
       if(!r.ok){$('#agents').textContent='需要管理员登录';return}
-      var as=r.agents||[];$('#agentCount').textContent=as.filter(function(a){return a.online}).length+' / '+as.length;
+      var as=r.agents||[];var online=as.filter(function(a){return a.online});
+      $('#agentCount').textContent=online.length+' / '+as.length;
       $('#agentHint').textContent='在线 / 已注册';
       $('#agents').innerHTML=as.length?as.map(function(a){
-        return '<div class="row"><span><i class="dot '+(a.online?'on':'off')+'"></i>'+a.key+'</span>'+
-          '<span>'+(a.online?'在线':'离线')+' · '+a.version+'</span></div>'}).join(''):'暂无代理注册';
+        return '<div class="row"><span><i class="dot '+(a.online?'on':'off')+'"></i>'+esc(a.key)+'</span>'+
+          '<span>'+(a.online?'在线':'离线')+' · '+esc(a.version||'')+'</span></div>'}).join(''):'暂无代理注册';
+      var sel=$('#powerClass');
+      if(sel){
+        sel.innerHTML=online.length?online.map(function(a){return '<option value="'+esc(a.key)+'">'+esc(a.key)+'</option>'}).join(''):'<option>暂无在线代理</option>';
+        sel.dataset.online=online.length?'1':'0';
+        sel.disabled=!(powerCfg&&powerCfg.enabled&&online.length);
+      }
+      syncPowerButtons();
     });
+  }
+  function syncPowerButtons(){
+    var sel=$('#powerClass');
+    var ready=!!(powerCfg&&powerCfg.enabled&&sel&&sel.dataset.online==='1');
+    ['btnRestart','btnShutdown','btnCancelPower'].forEach(function(id){
+      var b=$('#'+id); if(b) b.disabled=!ready;
+    });
+  }
+  function loadPowerConfig(){
+    api('/api/ops/highrisk').then(function(r){
+      var hint=$('#powerHint');
+      if(!r.ok){hint.textContent='请先以管理员登录（高危命令配置读取失败）';powerCfg=null;syncPowerButtons();return}
+      powerCfg=r;
+      hint.textContent=r.enabled
+        ? '已启用 · 总管理员 '+(r.rootAdminPhoneMasked||'已配置')+' · 固定 '+(r.countdownSec||300)+' 秒倒计时 · 期间可取消'
+        : '未启用：需服务器设置 CENTRAL_HIGH_RISK=1 且配置 CENTRAL_ROOT_ADMIN（当前总管理员：'+(r.rootAdminPhoneMasked||'未配置')+'）';
+      syncPowerButtons();
+    }).catch(function(e){$('#powerHint').textContent='高危配置读取失败：'+e.message});
+  }
+  function loadPowerAudit(){
+    api('/api/ops/audit').then(function(r){
+      if(!r.ok){$('#powerAudit').textContent='需要管理员登录';return}
+      var list=(r.audit||[]).filter(function(a){return a.action==='high-risk-issue'||a.action==='high-risk-result'}).slice(0,6);
+      $('#powerAudit').innerHTML=list.length?list.map(function(a){
+        var t=new Date(a.at).toLocaleString('zh-CN',{hour12:false});
+        var detail=a.reason||((a.result&&a.result.output)||'回传');
+        return '<div class="backup-item">'+esc(t)+' · '+esc(a.key)+' · '+esc(a.cmd)+' · '+esc(detail)+'</div>';
+      }).join(''):'暂无高危操作记录';
+    }).catch(function(){$('#powerAudit').textContent='审计读取失败'});
   }
   function loadBackups(){
     api('/api/ops/backups').then(function(r){
@@ -114,6 +190,38 @@
     api('/api/ops/backup',{method:'POST',body:JSON.stringify({confirmed:true,tag:'ops-center'})}).then(function(r){
       $('#opResult').textContent=r.ok?'备份成功：'+r.name:(r.error||'失败');loadBackups();
     });
+  };
+  window.showPower=function(cmd){
+    if(!powerCfg||!powerCfg.enabled){alert('高危命令未启用：请联系管理员配置 CENTRAL_HIGH_RISK 与 CENTRAL_ROOT_ADMIN');return}
+    var sel=$('#powerClass');var key=sel&&sel.value;
+    if(!key||sel.dataset.online!=='1'){alert('请选择在线班级');return}
+    powerCmd=cmd;
+    var titles={restart:'重启班级一体机',shutdown:'关闭班级一体机',cancelShutdown:'取消待执行的关机/重启'};
+    var warns={
+      restart:'该操作会让目标一体机在 5 分钟后自动重启，期间代理会短暂离线。请确认当前未上课，并已通知班主任。',
+      shutdown:'该操作会让目标一体机在 5 分钟后自动关机，远程通道将完全断开。请确认当前未上课，并已通知班主任。',
+      cancelShutdown:'将向目标一体机下发 shutdown /a，取消此前排定的关机或重启。取消操作同样写入审计。'
+    };
+    $('#powerTitle').textContent=titles[cmd]||'高危操作确认';
+    $('#powerWarning').textContent=warns[cmd]||'';
+    $('#powerTarget').textContent=key;
+    $('#powerBackup').textContent=cmd==='cancelShutdown'?'取消无需新备份':'下发前自动创建';
+    $('#powerSubmit').textContent=cmd==='cancelShutdown'?'确认取消':'确认下发';
+    $('#powerReason').value='';$('#powerAck').checked=false;
+    $('#powerModal').classList.remove('hidden');
+  };
+  window.closePower=function(){$('#powerModal').classList.add('hidden')};
+  window.doPower=function(){
+    var reason=($('#powerReason').value||'').trim();
+    if(reason.length<4||reason.length>120){alert('请填写 4–120 字操作原因');return}
+    if(!$('#powerAck').checked){alert('请勾选确认');return}
+    var key=$('#powerClass').value;
+    api('/api/agent/command',{method:'POST',body:JSON.stringify({key:key,cmd:powerCmd,params:{reason:reason},confirmed:true})}).then(function(r){
+      $('#opResult').textContent=r.ok
+        ? ('已下发 '+powerCmd+' 到 '+key+'（命令 '+(r.id||'')+'），5 分钟内可取消')
+        : ('失败：'+(r.error||''));
+      if(r.ok){closePower();loadPowerAudit();loadBackups()}
+    }).catch(function(e){$('#opResult').textContent='失败：'+e.message});
   };
   window.showRestore=function(){$('#restoreModal').classList.remove('hidden')};
   window.doRestore=function(){

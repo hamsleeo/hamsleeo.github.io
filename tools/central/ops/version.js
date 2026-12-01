@@ -16,7 +16,8 @@ const REQUIRED_FEATURES = [
   'taskScheduler',       // 计划任务 SYSTEM 免登录自启
   'tunnelGuardian',      // 隧道守护 HTTP2/IPv4 + 自愈
   'strongPassword',      // 强密码 + 登录锁定
-  'localProxy'           // 极简本机代理注册/心跳/命令通道
+  'localProxy',          // 极简本机代理注册/心跳/命令通道
+  'controlledPowerOps'   // 关机/重启受控：总管理员+原因+5分钟可取消+备份+审计
 ];
 
 function readVersion(root) {

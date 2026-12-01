@@ -4,6 +4,10 @@
 param(
   [Parameter(Mandatory=$true)][string]$DeployDir,
   [string]$TaskPrefix = 'BanWuCentral',
+  [string]$AgentToken = '',
+  [string]$RootAdminPhone = '',
+  [switch]$EnableHighRisk,
+  [switch]$SkipEnv,
   [switch]$Uninstall
 )
 $ErrorActionPreference = 'Stop'
@@ -41,6 +45,18 @@ if ($Uninstall) {
 if (-not (Test-Path $nodeExe)) { Write-Host "  [错误] 找不到 $nodeExe"; exit 1 }
 if (-not (Test-Path $serverDir)) { Write-Host "  [错误] 找不到 $serverDir"; exit 1 }
 
+# SYSTEM 计划任务继承「系统环境变量」，因此部署参数写 Machine 级，而不是用户级。
+if (-not $SkipEnv) {
+  [Environment]::SetEnvironmentVariable('CENTRAL_OPS','1','Machine')
+  [Environment]::SetEnvironmentVariable('PORT','8080','Machine')
+  [Environment]::SetEnvironmentVariable('BACKUP_INTERVAL_H','6','Machine')
+  if ($AgentToken) { [Environment]::SetEnvironmentVariable('AGENT_TOKEN',$AgentToken,'Machine') }
+  if ($RootAdminPhone) { [Environment]::SetEnvironmentVariable('CENTRAL_ROOT_ADMIN',$RootAdminPhone,'Machine') }
+  $hr = if ($EnableHighRisk) { '1' } else { '0' }
+  [Environment]::SetEnvironmentVariable('CENTRAL_HIGH_RISK',$hr,'Machine')
+  Write-Host "  [环境] CENTRAL_OPS=1 / PORT=8080 / CENTRAL_HIGH_RISK=$hr / 总管理员=$RootAdminPhone"
+}
+
 Write-Host '==============================================================='
 Write-Host '班务大屏集中版 · 计划任务自启安装（SYSTEM 免登录）'
 Write-Host '==============================================================='
@@ -64,7 +80,8 @@ if (Test-Path $guardPs1) {
   Write-Host "  [跳过] 未找到隧道守护脚本：$guardPs1"
 }
 
-# 3) 启动服务（安装后立即生效，无需重启）
+# 3) 重启服务使新环境变量生效（安装后立即生效，无需重启电脑）
+Stop-ScheduledTask -TaskName ($TaskPrefix + '-Server') -ErrorAction SilentlyContinue
 Start-ScheduledTask -TaskName ($TaskPrefix + '-Server') -ErrorAction SilentlyContinue
 
 Write-Host ''
@@ -72,3 +89,4 @@ Write-Host '安装完成。验证：'
 Write-Host '  Get-ScheduledTask | ? TaskName -like "BanWuCentral*"'
 Write-Host '  curl http://127.0.0.1:8080/api/health'
 Write-Host '注意：SYSTEM 账户下云盘/映射盘可能不可见，部署目录请放本地磁盘。'
+Write-Host '高危命令：需 -EnableHighRisk -RootAdminPhone <总管理员手机号> 才会启用；仅该手机号的管理员账号可下发。'

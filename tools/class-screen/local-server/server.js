@@ -28,7 +28,14 @@ const OPS_SECURITY = CENTRAL_OPS ? require('../../central/ops/security.js') : nu
 const OPS_AGENT = CENTRAL_OPS ? require('../../central/ops/agent.js') : null;
 // 代理统一 token（各班代理内置同一个；老师下发命令仍需登录态）
 const AGENT_TOKEN = process.env.AGENT_TOKEN || '';
-const AGENT_HUB = CENTRAL_OPS ? new OPS_AGENT.AgentHub() : null;
+// M8-E 高危命令（关机/重启/取消）：默认关闭；必须显式开启并指定唯一总管理员手机号。
+const CENTRAL_HIGH_RISK = process.env.CENTRAL_HIGH_RISK === '1';
+const ROOT_ADMIN_PHONE = String(process.env.CENTRAL_ROOT_ADMIN || '').trim();
+const AGENT_HUB = CENTRAL_OPS ? new OPS_AGENT.AgentHub({ highRiskEnabled: CENTRAL_HIGH_RISK }) : null;
+function maskPhone(v) {
+  const s = String(v || '');
+  return s.length >= 7 ? s.slice(0, 3) + '****' + s.slice(-4) : (s ? '已配置' : '');
+}
 // M8-B：登录失败锁定器。锁定状态同时持久化到 db.loginGuards，重启不丢失。
 const LOGIN_GUARD = CENTRAL_OPS ? new OPS_SECURITY.LoginGuard({
   threshold: Number(process.env.LOGIN_LOCK_THRESHOLD || 5),
@@ -40,6 +47,9 @@ if (CENTRAL_OPS) {
   OPS_BACKUP.startSchedule(DATA_DIR, BACKUP_INTERVAL_H, msg => console.log('[central] ' + msg));
   console.log('[central] 运维增强已启用：版本 ' + (OPS_VERSION.readVersion(CENTRAL_ROOT).version || {}).version +
     '，备份间隔 ' + BACKUP_INTERVAL_H + ' 小时');
+  console.log('[central] 高危命令（关机/重启/取消）：' +
+    (CENTRAL_HIGH_RISK && ROOT_ADMIN_PHONE ? '已启用，总管理员 ' + maskPhone(ROOT_ADMIN_PHONE) : '未启用') +
+    '（固定 5 分钟倒计时）');
 }
 
 const MIME = {
@@ -259,6 +269,21 @@ async function handleApi(req, res, urlObj) {
       const vr = OPS_VERSION.readVersion(CENTRAL_ROOT);
       return sendJson(res, 200, { ok: vr.ok, version: vr.version || null, error: vr.error || null });
     }
+    // M8-E：运维台据此决定是否显示/启用高危命令；手机号脱敏，不泄露完整号码
+    if (p === '/api/ops/highrisk' && method === 'GET') {
+      return sendJson(res, 200, {
+        ok: true,
+        enabled: CENTRAL_HIGH_RISK && !!ROOT_ADMIN_PHONE,
+        rootAdminConfigured: !!ROOT_ADMIN_PHONE,
+        rootAdminPhoneMasked: maskPhone(ROOT_ADMIN_PHONE),
+        commands: Object.keys(OPS_AGENT.POWER_COMMANDS).concat(['cancelShutdown']),
+        countdownSec: OPS_AGENT.HIGH_RISK_COUNTDOWN_SEC
+      });
+    }
+    // M8-E：高危操作审计（含下发与回传），落盘在 db.opsAudit，最近 200 条
+    if (p === '/api/ops/audit' && method === 'GET') {
+      return sendJson(res, 200, { ok: true, audit: (db.opsAudit || []).slice(-200).reverse() });
+    }
     if (p === '/api/ops/backups' && method === 'GET') {
       return sendJson(res, 200, { ok: true, backups: OPS_BACKUP.listBackups(DATA_DIR) });
     }
@@ -309,16 +334,52 @@ async function handleApi(req, res, urlObj) {
     if (p === '/api/agent/result' && method === 'POST') {
       if (!agentAuth()) return fail(res, 401, '代理令牌无效');
       const body = await readBody(req);
-      const r = AGENT_HUB.result(String(body.id || ''), body.result || {});
+      const id = String(body.id || '');
+      const c = AGENT_HUB.commands.find(x => x.id === id);
+      const r = AGENT_HUB.result(id, body.result || {});
+      // M8-E：高危命令的回传也落盘，重启服务后可追溯
+      if (r.ok && c && OPS_AGENT.isHighRisk(c.cmd)) {
+        db.opsAudit = db.opsAudit || [];
+        db.opsAudit.push({ at: Date.now(), action: 'high-risk-result', key: c.key,
+          cmd: c.cmd, result: body.result || {}, commandId: id, from: 'agent' });
+        saveDb(db);
+      }
       return r.ok ? sendJson(res, 200, r) : fail(res, 400, r.error);
     }
-    // 老师侧接口：需登录（下发命令仅管理员）
+    // 老师侧接口：需管理员登录 + 二次确认；高危命令另需总管理员 + 原因 + 执行前备份
     if (p === '/api/agent/command' && method === 'POST') {
-      if (!requireAdmin(req, res)) return;
+      const user = requireAdmin(req, res);
+      if (!user) return;
       const body = await readBody(req);
+      if (body.confirmed !== true) return fail(res, 400, '需要二次确认');
       const key = String(body.key || '').trim();
-      const r = AGENT_HUB.issue(key, String(body.cmd || ''), body.params || {},
-        (db.users.find(u => u.id === currentUser(req).id) || {}).displayName, body.confirmed);
+      if (!db.classes.some(c => c.board_key === key)) return fail(res, 400, '班级不存在');
+      const cmd = String(body.cmd || '');
+      const high = OPS_AGENT.isHighRisk(cmd);
+      const ctx = { rootAdminName: user.displayName || user.phone };
+
+      if (high) {
+        if (!CENTRAL_HIGH_RISK || !ROOT_ADMIN_PHONE || user.phone !== ROOT_ADMIN_PHONE) {
+          return fail(res, 403, '高危命令仅总管理员可执行（需启用 CENTRAL_HIGH_RISK 并配置 CENTRAL_ROOT_ADMIN）');
+        }
+        ctx.rootAdmin = true;
+        if (OPS_AGENT.POWER_COMMANDS[cmd]) {
+          // 执行前给中心数据做快照：命令被代理取走前完成，失败则整个下发撤销
+          const backup = OPS_BACKUP.backupDb(DATA_DIR, 'before-' + cmd + '-' + key);
+          if (!backup) return fail(res, 500, '执行前备份失败，已取消高危命令');
+          ctx.backup = backup;
+        }
+      }
+
+      const r = AGENT_HUB.issue(key, cmd, body.params || {}, ctx.rootAdminName, true, ctx);
+      if (r.ok) {
+        db.opsAudit = db.opsAudit || [];
+        db.opsAudit.push({ at: Date.now(), action: high ? 'high-risk-issue' : 'issue',
+          key: key, cmd: cmd, from: ctx.rootAdminName, phone: user.phone,
+          reason: high ? String((body.params || {}).reason || '').trim() : null,
+          backup: ctx.backup || null, commandId: r.id });
+        saveDb(db);
+      }
       return r.ok ? sendJson(res, 200, r) : fail(res, 400, r.error);
     }
     if (p === '/api/agent/agents' && method === 'GET') {

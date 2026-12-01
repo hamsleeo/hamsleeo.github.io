@@ -40,5 +40,27 @@ const fake = hub2.agents['class3'];
 fake.lastSeen = Date.now() - A.AGENT_TTL - 1000;
 ok('心跳超时判定离线', !hub2.online('class3'));
 
+// M8-E 受控高危命令
+console.log('--- M8-E 受控高危命令 ---');
+const strict = new A.AgentHub();
+ok('高危命令默认关闭', strict.issue('class1', 'shutdown', { reason: '放学后维护' }, '总管理员', true, { rootAdmin: true }).ok === false);
+const risk = new A.AgentHub({ highRiskEnabled: true });
+ok('isHighRisk 识别关机', A.isHighRisk('shutdown') === true);
+ok('isHighRisk 不误判喊话', A.isHighRisk('shout') === false);
+ok('高危需总管理员', risk.issue('class1', 'shutdown', { reason: '放学后维护' }, '管理员', true).ok === false);
+ok('高危缺原因被拒', risk.issue('class1', 'shutdown', {}, '总管理员', true, { rootAdmin: true }).ok === false);
+const power = risk.issue('class1', 'shutdown', { reason: '放学后统一维护' }, '总管理员', true,
+  { rootAdmin: true, rootAdminName: '总管理员', backup: 'db.before-shutdown.json' });
+ok('总管理员+原因下发成功', power.ok === true);
+const pc = risk.commands.find(c => c.id === power.id);
+ok('倒计时固定 300 秒', pc.params.countdownSec === 300);
+ok('执行前备份名写入命令', pc.params.backup === 'db.before-shutdown.json');
+ok('高危审计含原因', risk.audit.some(a => a.action === 'issue' && a.cmd === 'shutdown' && a.reason === '放学后统一维护'));
+const restart = risk.issue('class1', 'restart', { reason: '维护后重启', countdownSec: 10 }, '总管理员', true, { rootAdmin: true });
+const rc = risk.commands.find(c => c.id === restart.id);
+ok('调用方缩短倒计时被忽略', rc.params.countdownSec === 300);
+ok('取消命令可下发', risk.issue('class1', 'cancelShutdown', { reason: '已上课，取消' }, '总管理员', true, { rootAdmin: true }).ok === true);
+ok('普通命令仍可直接下发', risk.issue('class1', 'reloadUI', {}, '管理员', true).ok === true);
+
 console.log('\n结果：PASS=' + pass + '  FAIL=' + fail);
 process.exit(fail ? 1 : 0);
