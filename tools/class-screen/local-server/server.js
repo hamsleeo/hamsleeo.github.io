@@ -1087,5 +1087,6 @@ server.listen(PORT, HOST, () => {
   console.log('  本机: http://127.0.0.1:' + PORT + '/tools/class-screen/index.html?class=main');
   console.log('  管理: http://127.0.0.1:' + PORT + '/tools/class-screen/admin.html');
   console.log('  数据: ' + DB_FILE);
-  console.log('  首个登录的手机号自动成为管理员，其余手机号登录自动注册为班主任。');
+  if (CENTRAL_OPS) console.log('  集中版账号由管理员后台创建并分发，不开放自助注册。');
+  else console.log('  首个登录的手机号自动成为管理员，其余手机号登录自动注册为班主任。');
 });

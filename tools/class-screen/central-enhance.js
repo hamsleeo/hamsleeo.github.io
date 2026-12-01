@@ -136,6 +136,6 @@
     startQuotes: startQuotes, wheel: wheel, dictation: dictation,
     deviceCommand: deviceCommand,
     state: function () { return state; },
-    version: '8.0.0-M8C'
+    version: '8.0.5-M8I'
   };
 })();
