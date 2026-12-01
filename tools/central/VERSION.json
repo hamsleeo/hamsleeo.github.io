@@ -1,9 +1,9 @@
 {
   "product": "班务大屏集中版",
-  "version": "8.0.0-M8B",
-  "stage": "M8-B",
-  "baseCommit": "95d8eed",
-  "builtAt": "2026-12-01T08:12:22.097Z",
+  "version": "8.0.0-M8C",
+  "stage": "M8-C",
+  "baseCommit": "4b1b53b",
+  "builtAt": "2026-12-01T08:17:18.239Z",
   "description": "本地闲置电脑集中式底座：版本契约+数据备份恢复+自愈隧道。基于 main@b1c2361 事件驱动同步版。",
   "features": {
     "versionContract": true,
@@ -11,7 +11,7 @@
     "taskScheduler": true,
     "tunnelGuardian": true,
     "strongPassword": true,
-    "localProxy": false
+    "localProxy": true
   },
   "notes": "features 中各阶段完成时由开发脚本置 true；打包前 verify-build.js 会校验全部为 true 且 buildCommit==HEAD。"
 }

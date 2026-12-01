@@ -82,6 +82,12 @@
       var i = st.moduleOrder.indexOf('attention');
       st.moduleOrder.splice(i >= 0 ? i : st.moduleOrder.length, 0, 'leave');
     }
+    // M8-C：老数据补集中版增强模块（不破坏已有顺序）
+    if (st.moduleOrder) {
+      ['centralPoints', 'centralQuotes', 'centralWheel'].forEach(function (m) {
+        if (st.moduleOrder.indexOf(m) < 0) st.moduleOrder.push(m);
+      });
+    }
     // 布局调整：今日消消乐移到六维画像之前，并占用更宽的格子（span 3）。
     // 老数据的 moduleOrder 仍是“画像在前、消消乐在后”，这里一次性交换，避免拖拽时跳回旧位置。
     if (st.moduleOrder) {

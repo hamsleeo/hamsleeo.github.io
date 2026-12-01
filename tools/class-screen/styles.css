@@ -840,3 +840,12 @@ body.transparent-wall #viewport { background: transparent; }
 }
 #screen[data-transparent="1"][data-light="1"] .desk-icon .glyph { background: rgba(255,255,255,.58); border-color: rgba(28,50,82,.14); }
 .wall-choice.custom { outline: 2px solid #ffc97a; outline-offset: -2px; }
+
+/* ===== M8-C 集中版增强面板 ===== */
+.ce-body{padding:8px 14px;max-height:240px;overflow:auto}
+.ce-row{display:flex;justify-content:space-between;align-items:center;padding:5px 2px;border-bottom:1px solid rgba(120,140,170,.12);font-size:14px}
+.ce-row b{font-weight:700;color:#e8792b}
+.ce-empty{color:#8995a8;font-size:13px;padding:10px 2px}
+.ce-quote{padding:14px 18px;font-size:16px;line-height:1.7;font-style:italic;color:#3b4658;min-height:56px}
+.ce-wheel{padding:18px;text-align:center;font-size:20px;font-weight:700;min-height:60px;line-height:60px;color:#c2410c}
+.panel-central-enhance{display:flex;flex-direction:column}

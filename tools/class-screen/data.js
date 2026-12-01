@@ -129,7 +129,7 @@
       /* 单双周基准：填“开学第一周那周的周一”日期(YYYY-MM-DD)，该周算单周；
          大屏据此按周推算单双周，未填时回退到自然年周数奇偶 */
       termStart: '',
-      moduleOrder: ['schedule','current','homework','duty','countdown','overview','fun','groups','models','radar','notice','leave','attention'],
+      moduleOrder: ['schedule','current','homework','duty','countdown','overview','fun','groups','models','radar','notice','leave','attention','centralPoints','centralQuotes','centralWheel'],
       hiddenModules: [],
       /* 板块标题样式：每模块可单独设标题颜色(titleColor)与字号(titleSize,px)。
          空字符串表示沿用主题默认色/默认字号。管理端配置，大屏实时应用。 */
@@ -140,7 +140,9 @@
         fun: { titleColor: '', titleSize: 0 }, groups: { titleColor: '', titleSize: 0 },
         models: { titleColor: '', titleSize: 0 }, radar: { titleColor: '', titleSize: 0 },
         notice: { titleColor: '', titleSize: 0 }, leave: { titleColor: '', titleSize: 0 },
-        attention: { titleColor: '', titleSize: 0 }
+        attention: { titleColor: '', titleSize: 0 },
+        centralPoints: { titleColor: '', titleSize: 0 }, centralQuotes: { titleColor: '', titleSize: 0 },
+        centralWheel: { titleColor: '', titleSize: 0 }
       },
       /* 板块行高（旧版网格遗留，保留兼容）：大屏 4 行网格各行高度(px)。 */
       rowHeights: [124, 252, 272, 228],
@@ -229,14 +231,16 @@
      每行 fill 到 100% 宽，模块按 moduleOrder 里的列跨度依次排布。 */
   var COLUMN_SPAN = {
     schedule: 12, current: 3, homework: 5, duty: 2, countdown: 2,
-    overview: 3, fun: 3, groups: 3, models: 3, radar: 2,
-    notice: 3, leave: 3, attention: 4
+    overview: 3, fun: 3, groups: 3, models: 3, radar: 1.5,
+    notice: 1.5, leave: 1.5, attention: 1.5,
+    /* M8-C 集中版增强面板：压缩原有模块列宽，保持 12 列不新增行 */
+    centralPoints: 2, centralQuotes: 2, centralWheel: 2
   };
   var ROW_ORDER = [
     ['schedule'],
     ['current', 'homework', 'duty', 'countdown'],
     ['overview', 'fun', 'groups', 'models'],
-    ['radar', 'notice', 'leave', 'attention']
+    ['radar', 'notice', 'leave', 'attention', 'centralPoints', 'centralQuotes', 'centralWheel']
   ];
   var ROW_H = [15.2, 26.0, 30.0, 28.8]; // 每行的“格子高度”(含下方空隙)，合计 100
   function defaultPanelRects() {

@@ -1,0 +1,95 @@
+/* 班务大屏集中版 · 极简本机代理（各班一体机运行）
+ * 职责：向中心 server 注册/心跳/轮询命令，执行白名单命令后回传结果。
+ * 零依赖 Node；命令实际执行用 PowerShell（TTS/锁屏）与 HTTP 通知（刷新UI）。
+ * 用法：
+ *   set CENTER_URL=http://10.224.98.121:8080
+ *   set AGENT_TOKEN=<与中心一致>
+ *   set AGENT_KEY=class1
+ *   node agent.js
+ */
+'use strict';
+const http = require('http');
+const { execFile } = require('child_process');
+
+const CENTER = process.env.CENTER_URL || 'http://127.0.0.1:8080';
+const TOKEN = process.env.AGENT_TOKEN || '';
+const KEY = process.env.AGENT_KEY || 'class1';
+const VERSION = '8.0.0-M8C';
+const HEARTBEAT_MS = 30000;
+const POLL_MS = 2000;
+
+function api(path, method, body) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(path, CENTER);
+    const data = body === undefined ? null : JSON.stringify(body);
+    const headers = { 'Authorization': 'Bearer ' + TOKEN };
+    if (data) { headers['Content-Type'] = 'application/json'; headers['Content-Length'] = Buffer.byteLength(data); }
+    const r = http.request({ hostname: u.hostname, port: u.port, path: u.pathname + u.search,
+      method: method || 'GET', headers }, res => {
+      let buf = ''; res.on('data', c => buf += c);
+      res.on('end', () => { let j = null; try { j = JSON.parse(buf); } catch (e) {} resolve({ status: res.statusCode, json: j }); });
+    });
+    r.on('error', reject); if (data) r.write(data); r.end();
+  });
+}
+
+function runPs(script) {
+  return new Promise(resolve => {
+    execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', script],
+      { windowsHide: true }, (err, stdout) => resolve({ ok: !err, output: String(stdout || '').slice(0, 300) }));
+  });
+}
+
+// 命令白名单实现：与服务端 agent.js COMMANDS 一致
+async function execute(cmd, params) {
+  switch (cmd) {
+    case 'reloadUI':
+      // 浏览器端事件驱动同步会自行刷新；代理记录即可
+      return { ok: true, note: 'UI 由 rev 探测自动刷新' };
+    case 'shout': {
+      const text = String((params && params.text) || '').replace(/['"]/g, ' ').slice(0, 200);
+      if (!text) return { ok: false, error: '喊话内容为空' };
+      return runPs("Add-Type -AssemblyName System.Speech; $s=New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.Speak('" + text + "')");
+    }
+    case 'snapshot': {
+      const file = 'C:\\班务大屏快照\\' + KEY + '-' + Date.now() + '.png';
+      return runPs("New-Item -ItemType Directory -Force -Path 'C:\\班务大屏快照' | Out-Null; " +
+        "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; " +
+        "$b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; " +
+        "$bmp=New-Object System.Drawing.Bitmap($b.Width,$b.Height); " +
+        "$g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); " +
+        "$bmp.Save('" + file + "'); $g.Dispose(); $bmp.Dispose(); 'saved:" + file + "'");
+    }
+    case 'lockScreen':
+      return runPs('rundll32.exe user32.dll,LockWorkStation');
+    case 'alarm': {
+      const min = Math.max(1, Math.min(120, Number((params && params.minutes) || 5)));
+      return runPs('timeout /t ' + (min * 60) + ' /nobreak >nul');
+    }
+    default:
+      return { ok: false, error: '代理不支持的命令：' + cmd };
+  }
+}
+
+(async () => {
+  console.log('[agent] 集中版代理启动 key=' + KEY + ' center=' + CENTER);
+  let r = await api('/api/agent/register', 'POST', { key: KEY, version: VERSION }).catch(e => ({ status: 0, error: e.message }));
+  if (!r.json || !r.json.ok) {
+    console.error('[agent] 注册失败：' + (r.error || JSON.stringify(r.json)));
+    process.exit(1);
+  }
+  console.log('[agent] 注册成功');
+  setInterval(() => { api('/api/agent/heartbeat', 'POST', { key: KEY }).catch(() => {}); }, HEARTBEAT_MS);
+  setInterval(async () => {
+    try {
+      const p = await api('/api/agent/poll?key=' + encodeURIComponent(KEY), 'GET');
+      if (!p.json || !p.json.commands) return;
+      for (const c of p.json.commands) {
+        console.log('[agent] 执行命令 ' + c.cmd + ' (' + c.id + ')');
+        const result = await execute(c.cmd, c.params);
+        await api('/api/agent/result', 'POST', { id: c.id, result }).catch(() => {});
+        console.log('[agent] 结果 ' + (result.ok ? 'OK' : 'FAIL'));
+      }
+    } catch (e) { console.error('[agent] 轮询失败：' + e.message); }
+  }, POLL_MS);
+})();

@@ -25,6 +25,10 @@ const CENTRAL_OPS = process.env.CENTRAL_OPS === '1';
 const OPS_BACKUP = CENTRAL_OPS ? require('../../central/ops/backup.js') : null;
 const OPS_VERSION = CENTRAL_OPS ? require('../../central/ops/version.js') : null;
 const OPS_SECURITY = CENTRAL_OPS ? require('../../central/ops/security.js') : null;
+const OPS_AGENT = CENTRAL_OPS ? require('../../central/ops/agent.js') : null;
+// 代理统一 token（各班代理内置同一个；老师下发命令仍需登录态）
+const AGENT_TOKEN = process.env.AGENT_TOKEN || '';
+const AGENT_HUB = CENTRAL_OPS ? new OPS_AGENT.AgentHub() : null;
 // M8-B：登录失败锁定器。锁定状态同时持久化到 db.loginGuards，重启不丢失。
 const LOGIN_GUARD = CENTRAL_OPS ? new OPS_SECURITY.LoginGuard({
   threshold: Number(process.env.LOGIN_LOCK_THRESHOLD || 5),
@@ -272,6 +276,59 @@ async function handleApi(req, res, urlObj) {
       // 恢复 db.json 后必须重载内存中的 db，否则内存与磁盘不一致
       db = initDb();
       return sendJson(res, 200, Object.assign({ ok: true }, result));
+    }
+  }
+
+  /* ---------- M8-C 极简代理通道 ---------- */
+  if (CENTRAL_OPS && p.indexOf('/api/agent/') === 0) {
+    // 代理侧接口：用 AGENT_TOKEN 鉴权（未配置则拒绝）
+    const agentAuth = function () {
+      const h = req.headers.authorization || '';
+      return AGENT_TOKEN && (/^Bearer\s+/i.test(h) ? h.replace(/^Bearer\s+/i, '') : '') === AGENT_TOKEN;
+    };
+    if (p === '/api/agent/register' && method === 'POST') {
+      if (!agentAuth()) return fail(res, 401, '代理令牌无效');
+      const body = await readBody(req);
+      const key = String(body.key || '').trim();
+      if (!db.classes.some(c => c.board_key === key)) return fail(res, 400, '班级不存在');
+      const a = AGENT_HUB.register(key, String(body.version || ''));
+      return sendJson(res, 200, { ok: true, agent: a });
+    }
+    if (p === '/api/agent/heartbeat' && method === 'POST') {
+      if (!agentAuth()) return fail(res, 401, '代理令牌无效');
+      const body = await readBody(req);
+      AGENT_HUB.heartbeat(String(body.key || ''));
+      return sendJson(res, 200, { ok: true });
+    }
+    if (p === '/api/agent/poll' && method === 'GET') {
+      if (!agentAuth()) return fail(res, 401, '代理令牌无效');
+      const key = String(urlObj.searchParams.get('key') || '');
+      AGENT_HUB.heartbeat(key);
+      return sendJson(res, 200, { ok: true, commands: AGENT_HUB.poll(key) });
+    }
+    if (p === '/api/agent/result' && method === 'POST') {
+      if (!agentAuth()) return fail(res, 401, '代理令牌无效');
+      const body = await readBody(req);
+      const r = AGENT_HUB.result(String(body.id || ''), body.result || {});
+      return r.ok ? sendJson(res, 200, r) : fail(res, 400, r.error);
+    }
+    // 老师侧接口：需登录（下发命令仅管理员）
+    if (p === '/api/agent/command' && method === 'POST') {
+      if (!requireAdmin(req, res)) return;
+      const body = await readBody(req);
+      const key = String(body.key || '').trim();
+      const r = AGENT_HUB.issue(key, String(body.cmd || ''), body.params || {},
+        (db.users.find(u => u.id === currentUser(req).id) || {}).displayName, body.confirmed);
+      return r.ok ? sendJson(res, 200, r) : fail(res, 400, r.error);
+    }
+    if (p === '/api/agent/agents' && method === 'GET') {
+      if (!requireUser(req, res)) return;
+      return sendJson(res, 200, { ok: true, agents: AGENT_HUB.list() });
+    }
+    if (p === '/api/agent/status' && method === 'GET') {
+      if (!requireUser(req, res)) return;
+      const st = AGENT_HUB.status(String(urlObj.searchParams.get('id') || ''));
+      return st ? sendJson(res, 200, Object.assign({ ok: true }, st)) : fail(res, 404, '命令不存在');
     }
   }
 
