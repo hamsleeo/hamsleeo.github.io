@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>班务大屏 V2 · 版本管理（独立测试）</title>
+<style>
+  :root{--bg:#0b1020;--panel:#141b31;--line:#263354;--text:#e8edf7;--muted:#93a0bd;--ok:#43e08a;--warn:#ffcc66;--blue:#5aa9ff}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 10% -10%,#1b2c52 0%,transparent 60%),var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+  header{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+  h1{font-size:26px;margin:0;letter-spacing:.5px}
+  .tag{font-size:12px;color:var(--ok);border:1px solid var(--ok);border-radius:999px;padding:2px 10px}
+  .sub{color:var(--muted);font-size:13px}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01));border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .kv{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding:6px 0}
+  .kv b{color:var(--text);font-weight:600}
+  .k{color:var(--muted)}
+  .features{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .feature{font-size:12px;color:var(--blue);border:1px solid #2f4d80;background:#111a30;border-radius:8px;padding:3px 8px}
+  .links{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:14px}
+  a.btn{display:block;text-decoration:none;text-align:center;color:#07130c;background:var(--ok);border-radius:10px;padding:10px 12px;font-weight:700}
+  a.btn.alt{background:transparent;color:var(--text);border:1px solid var(--line)}
+  input{width:100%;background:#0d1427;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 11px;font:14px ui-monospace,SFMono-Regular,Consolas,monospace}
+  .note{border-left:3px solid var(--warn);background:rgba(255,204,102,.08);padding:10px 14px;border-radius:6px;color:#f3dfb5;margin-top:12px}
+  code{color:#b7d4ff}
+  button{cursor:pointer;border:1px solid var(--line);background:#16203a;color:var(--text);border-radius:8px;padding:8px 14px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .row input{flex:1;min-width:260px}
+  footer{color:var(--muted);font-size:12px;text-align:center;margin-top:28px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>班务大屏 V2 · 版本管理</h1>
+    <span class="tag">独立测试</span>
+    <span class="sub">本页独立于现有安装版本，不读取或写入线上账号、班级数据。</span>
+  </header>
+
+  <section class="card">
+    <h2>当前版本</h2>
+    <div class="grid" id="versionKv"></div>
+    <div class="features" id="features"></div>
+    <div class="note">GitHub Pages 只能做静态预览。需要真实数据测试时，把下方地址改成运行中的本机集中版服务（默认 <code>http://127.0.0.1:8080</code>）；所有测试链接都带 <code>?local=1&amp;v2test=1</code>，与旧安装入口分开。</div>
+  </section>
+
+  <section class="card">
+    <h2>独立测试入口</h2>
+    <div class="row">
+      <input id="base" value="http://127.0.0.1:8080" spellcheck="false" aria-label="本机服务地址">
+      <button id="apply" type="button">应用地址</button>
+    </div>
+    <div class="links">
+      <a class="btn" id="linkScreen" href="#">大屏（main）</a>
+      <a class="btn" id="linkAdmin" href="#">教师后台</a>
+      <a class="btn" id="linkOps" href="#">运维台</a>
+      <a class="btn" id="linkMobile" href="#">手机 H5</a>
+      <a class="btn alt" id="linkManual" href="tools/central/部署与运维手册.md">部署与运维手册</a>
+      <a class="btn alt" id="linkPkg" href="tools/central/VERSION.json">版本清单 JSON</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>版本基线</h2>
+    <div class="grid">
+      <div class="kv"><span class="k">现网冻结版</span><b>v11.59 / a73d286</b></div>
+      <div class="kv"><span class="k">V2 归档线</span><b>v2-archive（不再使用）</b></div>
+      <div class="kv"><span class="k">集中版开发线</span><b>central-dev / 8.0.5-M8I</b></div>
+      <div class="kv"><span class="k">在线版 D6</span><b>等待用户提出</b></div>
+    </div>
+  </section>
+
+  <footer>班务大屏 V2 版本管理页 · 仅用于独立测试，不影响已安装版本。</footer>
+</div>
+<script>
+(function(){
+  var FALLBACK={version:'8.0.5-M8I',stage:'M8-I',baseCommit:'973aabd',buildCommit:'9d639c7',features:{versionContract:true,fileTransfer:true,mobileH5:true,toolShortcuts:true,noBuiltinWallpapers:true,trimmedModules:true,ocrSchedule:true}};
+  var base=document.getElementById('base'),v=FALLBACK;
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]});}
+  function render(){
+    var rows=[['版本',v.version],['阶段',v.stage||'-'],['开发基线',v.baseCommit||'-'],['构建提交',v.buildCommit||v.baseCommit||'-']];
+    document.getElementById('versionKv').innerHTML=rows.map(function(r){return '<div class="kv"><span class="k">'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>'}).join('');
+    var fs=Object.keys(v.features||{}).filter(function(k){return v.features[k]});
+    document.getElementById('features').innerHTML=fs.map(function(k){return '<span class="feature">'+esc(k)+'</span>'}).join('');
+    var b=base.value.replace(/\/+$/,'');
+    [['linkScreen','/tools/class-screen/index.html?local=1&v2test=1&class=main'],
+     ['linkAdmin','/tools/class-screen/admin.html?local=1&v2test=1'],
+     ['linkOps','/tools/class-screen/ops-center.html?local=1&v2test=1'],
+     ['linkMobile','/tools/class-screen/mobile.html?local=1&v2test=1']
+    ].forEach(function(x){document.getElementById(x[0]).href=b+x[1];});
+  }
+  document.getElementById('apply').addEventListener('click',render);
+  base.addEventListener('keydown',function(e){if(e.key==='Enter')render();});
+  render();
+  fetch('tools/central/VERSION.json?t='+Date.now()).then(function(r){return r.json()}).then(function(j){if(j&&j.version){v=j;render();}}).catch(function(){});
+})();
+</script>
+</body>
+</html>
