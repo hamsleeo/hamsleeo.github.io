@@ -4,7 +4,7 @@
  * 命令集：
  *   常规：reloadUI / shout / snapshot / lockScreen / alarm
  *   高危：shutdown / restart / cancelShutdown
- *        默认关闭；需 CENTRAL_HIGH_RISK=1 + 总管理员手机号 + 操作原因 + 5 分钟倒计时。
+ *        默认关闭；需 CENTRAL_HIGH_RISK=1 + 管理员/本班班主任授权 + 原因 + 5 分钟倒计时。
  */
 'use strict';
 
@@ -55,8 +55,10 @@ class AgentHub {
       if (!this.highRiskEnabled) {
         return { ok: false, error: '高危命令未启用：需设置 CENTRAL_HIGH_RISK=1' };
       }
-      if (ctx.rootAdmin !== true) {
-        return { ok: false, error: '高危命令仅总管理员可执行' };
+      // 上层 server 已完成班级级授权：管理员可跨班，班主任仅本班。
+      // 这里保留双重校验，避免绕过 API 直接调用模块时被盗用。
+      if (ctx.authorized !== true && ctx.rootAdmin !== true) {
+        return { ok: false, error: '高危命令仅管理员或本班班主任可执行' };
       }
       const reason = String(p.reason || '').trim();
       if (reason.length < 4 || reason.length > 120) {
@@ -76,7 +78,8 @@ class AgentHub {
       createdAt: Date.now(), status: 'pending', result: null, risk: high ? 'high' : 'normal' });
     this.audit.push({ at: Date.now(), action: 'issue', key, cmd, from: actor,
       risk: high ? 'high' : 'normal', reason: high ? p.reason : null,
-      backup: p.backup || null, rootAdmin: ctx.rootAdminName || null });
+      backup: p.backup || null, operatorRole: ctx.operatorRole || null,
+      rootAdmin: ctx.rootAdminName || null });
     return { ok: true, id };
   }
   // 代理轮询：只取本班 pending 命令

@@ -28,8 +28,9 @@ const OPS_SECURITY = CENTRAL_OPS ? require('../../central/ops/security.js') : nu
 const OPS_AGENT = CENTRAL_OPS ? require('../../central/ops/agent.js') : null;
 // 代理统一 token（各班代理内置同一个；老师下发命令仍需登录态）
 const AGENT_TOKEN = process.env.AGENT_TOKEN || '';
-// M8-E 高危命令（关机/重启/取消）：默认关闭；必须显式开启并指定唯一总管理员手机号。
+// M8-F 高危命令（关机/重启/取消）：默认关闭；开启后管理员可管全部，班主任凭班级分配仅可管本班。
 const CENTRAL_HIGH_RISK = process.env.CENTRAL_HIGH_RISK === '1';
+// 可选：仅用于审计标记，不再作为下发授权条件；跨班权限由 role=admin 决定。
 const ROOT_ADMIN_PHONE = String(process.env.CENTRAL_ROOT_ADMIN || '').trim();
 const AGENT_HUB = CENTRAL_OPS ? new OPS_AGENT.AgentHub({ highRiskEnabled: CENTRAL_HIGH_RISK }) : null;
 function maskPhone(v) {
@@ -48,8 +49,9 @@ if (CENTRAL_OPS) {
   console.log('[central] 运维增强已启用：版本 ' + (OPS_VERSION.readVersion(CENTRAL_ROOT).version || {}).version +
     '，备份间隔 ' + BACKUP_INTERVAL_H + ' 小时');
   console.log('[central] 高危命令（关机/重启/取消）：' +
-    (CENTRAL_HIGH_RISK && ROOT_ADMIN_PHONE ? '已启用，总管理员 ' + maskPhone(ROOT_ADMIN_PHONE) : '未启用') +
-    '（固定 5 分钟倒计时）');
+    (CENTRAL_HIGH_RISK
+      ? '已启用（管理员可管全部，班主任仅本班' + (ROOT_ADMIN_PHONE ? '，标记总管理员 ' + maskPhone(ROOT_ADMIN_PHONE) : '') + '）'
+      : '未启用') + '（固定 5 分钟倒计时）');
 }
 
 const MIME = {
@@ -182,6 +184,11 @@ function classesOf(u) {
   if (u.role === 'admin') return db.classes.map(c => c.board_key);
   return db.assignments.filter(a => a.userId === u.id).map(a => a.boardKey);
 }
+// M8-F：管理员可控制全部班级；班主任凭 assignments 仅控制本班。
+function canControlClass(u, key) {
+  if (!u || u.blocked) return false;
+  return classesOf(u).indexOf(key) >= 0;
+}
 
 function sendJson(res, status, obj) {
   const body = JSON.stringify(obj);
@@ -260,29 +267,33 @@ async function handleApi(req, res, urlObj) {
     return sendJson(res, 200, info);
   }
 
-  /* ---------- M8-A 运维接口（需管理员登录 + 二次确认）---------- */
+  /* ---------- 运维接口：备份/恢复限管理员；版本/高危配置/审计班主任可读 ---------- */
   if (CENTRAL_OPS && p.indexOf('/api/ops/') === 0) {
-    const admin = requireAdmin(req, res);
-    if (!admin) return;
+    const readOnly = p === '/api/ops/version' || p === '/api/ops/highrisk' || p === '/api/ops/audit';
+    const operator = readOnly ? requireUser(req, res) : requireAdmin(req, res);
+    if (!operator) return;
 
     if (p === '/api/ops/version' && method === 'GET') {
       const vr = OPS_VERSION.readVersion(CENTRAL_ROOT);
       return sendJson(res, 200, { ok: vr.ok, version: vr.version || null, error: vr.error || null });
     }
-    // M8-E：运维台据此决定是否显示/启用高危命令；手机号脱敏，不泄露完整号码
+    // M8-F：运维台据此决定按钮状态；scope=all（管理员）/own（班主任仅本班）
     if (p === '/api/ops/highrisk' && method === 'GET') {
       return sendJson(res, 200, {
         ok: true,
-        enabled: CENTRAL_HIGH_RISK && !!ROOT_ADMIN_PHONE,
+        enabled: CENTRAL_HIGH_RISK,
+        scope: operator.role === 'admin' ? 'all' : 'own',
         rootAdminConfigured: !!ROOT_ADMIN_PHONE,
         rootAdminPhoneMasked: maskPhone(ROOT_ADMIN_PHONE),
         commands: Object.keys(OPS_AGENT.POWER_COMMANDS).concat(['cancelShutdown']),
         countdownSec: OPS_AGENT.HIGH_RISK_COUNTDOWN_SEC
       });
     }
-    // M8-E：高危操作审计（含下发与回传），落盘在 db.opsAudit，最近 200 条
+    // M8-F：班主任只能看到本班的高危审计；管理员看全部
     if (p === '/api/ops/audit' && method === 'GET') {
-      return sendJson(res, 200, { ok: true, audit: (db.opsAudit || []).slice(-200).reverse() });
+      const all = db.opsAudit || [];
+      const list = operator.role === 'admin' ? all : all.filter(a => canControlClass(operator, a.key));
+      return sendJson(res, 200, { ok: true, audit: list.slice(-200).reverse() });
     }
     if (p === '/api/ops/backups' && method === 'GET') {
       return sendJson(res, 200, { ok: true, backups: OPS_BACKUP.listBackups(DATA_DIR) });
@@ -290,7 +301,7 @@ async function handleApi(req, res, urlObj) {
     if (p === '/api/ops/backup' && method === 'POST') {
       const body = await readBody(req);
       if (body.confirmed !== true) return fail(res, 400, '需要二次确认');
-      const name = OPS_BACKUP.backupDb(DATA_DIR, String(body.tag || 'manual-' + (admin.displayName || 'admin')));
+      const name = OPS_BACKUP.backupDb(DATA_DIR, String(body.tag || 'manual-' + (operator.displayName || 'admin')));
       return name ? sendJson(res, 200, { ok: true, name: name }) : fail(res, 500, '备份失败，请检查磁盘空间与权限');
     }
     if (p === '/api/ops/restore' && method === 'POST') {
@@ -346,23 +357,24 @@ async function handleApi(req, res, urlObj) {
       }
       return r.ok ? sendJson(res, 200, r) : fail(res, 400, r.error);
     }
-    // 老师侧接口：需管理员登录 + 二次确认；高危命令另需总管理员 + 原因 + 执行前备份
+    // 老师侧接口：管理员可下发全部班级；班主任凭 assignments 仅可下发本班
     if (p === '/api/agent/command' && method === 'POST') {
-      const user = requireAdmin(req, res);
+      const user = requireUser(req, res);
       if (!user) return;
       const body = await readBody(req);
       if (body.confirmed !== true) return fail(res, 400, '需要二次确认');
       const key = String(body.key || '').trim();
       if (!db.classes.some(c => c.board_key === key)) return fail(res, 400, '班级不存在');
+      if (!canControlClass(user, key)) return fail(res, 403, '只能控制本班，或需要管理员权限');
       const cmd = String(body.cmd || '');
       const high = OPS_AGENT.isHighRisk(cmd);
-      const ctx = { rootAdminName: user.displayName || user.phone };
+      const ctx = { rootAdminName: user.displayName || user.phone, operatorRole: user.role };
 
       if (high) {
-        if (!CENTRAL_HIGH_RISK || !ROOT_ADMIN_PHONE || user.phone !== ROOT_ADMIN_PHONE) {
-          return fail(res, 403, '高危命令仅总管理员可执行（需启用 CENTRAL_HIGH_RISK 并配置 CENTRAL_ROOT_ADMIN）');
-        }
-        ctx.rootAdmin = true;
+        if (!CENTRAL_HIGH_RISK) return fail(res, 403, '高危命令未启用：需设置 CENTRAL_HIGH_RISK=1');
+        // 已通过 canControlClass：管理员可跨班，班主任仅本班，故授权成立
+        ctx.authorized = true;
+        ctx.rootAdmin = user.role === 'admin'; // 兼容旧审计字段
         if (OPS_AGENT.POWER_COMMANDS[cmd]) {
           // 执行前给中心数据做快照：命令被代理取走前完成，失败则整个下发撤销
           const backup = OPS_BACKUP.backupDb(DATA_DIR, 'before-' + cmd + '-' + key);
@@ -376,6 +388,7 @@ async function handleApi(req, res, urlObj) {
         db.opsAudit = db.opsAudit || [];
         db.opsAudit.push({ at: Date.now(), action: high ? 'high-risk-issue' : 'issue',
           key: key, cmd: cmd, from: ctx.rootAdminName, phone: user.phone,
+          role: user.role, authorizedBy: user.role === 'admin' ? '管理员' : '本班班主任',
           reason: high ? String((body.params || {}).reason || '').trim() : null,
           backup: ctx.backup || null, commandId: r.id });
         saveDb(db);
@@ -383,13 +396,17 @@ async function handleApi(req, res, urlObj) {
       return r.ok ? sendJson(res, 200, r) : fail(res, 400, r.error);
     }
     if (p === '/api/agent/agents' && method === 'GET') {
-      if (!requireUser(req, res)) return;
-      return sendJson(res, 200, { ok: true, agents: AGENT_HUB.list() });
+      const user = requireUser(req, res);
+      if (!user) return;
+      const list = AGENT_HUB.list().filter(a => canControlClass(user, a.key));
+      return sendJson(res, 200, { ok: true, agents: list });
     }
     if (p === '/api/agent/status' && method === 'GET') {
-      if (!requireUser(req, res)) return;
+      const user = requireUser(req, res);
+      if (!user) return;
       const st = AGENT_HUB.status(String(urlObj.searchParams.get('id') || ''));
-      return st ? sendJson(res, 200, Object.assign({ ok: true }, st)) : fail(res, 404, '命令不存在');
+      if (!st || !canControlClass(user, st.key)) return fail(res, 404, '命令不存在或无权查看');
+      return sendJson(res, 200, Object.assign({ ok: true }, st));
     }
   }
 
@@ -458,7 +475,7 @@ async function handleApi(req, res, urlObj) {
   if (p === '/api/auth/session' && method === 'GET') {
     const u = requireUser(req, res);
     if (!u) return;
-    return sendJson(res, 200, { user: { id: u.id, phone: u.phone, name: u.displayName } });
+    return sendJson(res, 200, { user: { id: u.id, phone: u.phone, name: u.displayName, role: u.role } });
   }
 
   if (p === '/api/auth/logout' && method === 'POST') {

@@ -1,10 +1,10 @@
 {
   "product": "班务大屏集中版",
-  "version": "8.0.1-M8E",
-  "stage": "M8-E",
-  "baseCommit": "e0fc49a",
+  "version": "8.0.2-M8F",
+  "stage": "M8-F",
+  "baseCommit": "b109168",
   "builtAt": "2026-12-01T08:20:54.007Z",
-  "description": "集中式本地服务器完整交付 + 受控高危运维：版本契约/备份恢复/自启/隧道自愈/账号安全/极简代理/V2全功能迁移/域名Host分班/运维台/关机重启受控。",
+  "description": "集中式本地服务器完整交付 + 班主任本班受控运维：版本契约/备份恢复/自启/隧道自愈/账号安全/极简代理/V2全功能迁移/域名Host分班/运维台/关机重启受控（班主任本班、管理员全部）。",
   "features": {
     "versionContract": true,
     "autoBackup": true,
@@ -14,5 +14,5 @@
     "localProxy": true,
     "controlledPowerOps": true
   },
-  "notes": "features 中各阶段完成时由开发脚本置 true；打包前 verify-build.js 会校验全部为 true 且 buildCommit==HEAD。高危命令默认关闭，需 CENTRAL_HIGH_RISK=1 与 CENTRAL_ROOT_ADMIN 同时配置。"
+  "notes": "features 中各阶段完成时由开发脚本置 true；打包前 verify-build.js 会校验全部为 true 且 buildCommit==HEAD。高危命令默认关闭，需 CENTRAL_HIGH_RISK=1；权限由角色与班级分配决定（管理员全部，班主任仅本班）。"
 }

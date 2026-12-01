@@ -15,7 +15,7 @@ const { execFile } = require('child_process');
 const CENTER = process.env.CENTER_URL || 'http://127.0.0.1:8080';
 const TOKEN = process.env.AGENT_TOKEN || '';
 const KEY = process.env.AGENT_KEY || 'class1';
-const VERSION = '8.0.1-M8E';
+const VERSION = '8.0.2-M8F';
 const HEARTBEAT_MS = 30000;
 const POLL_MS = 2000;
 

@@ -46,7 +46,7 @@
     <div id="agents">加载中…</div>
   </div>
 
-  <div class="card" style="margin-bottom:20px">
+  <div class="card" id="adminTools" style="margin-bottom:20px">
     <h3>快捷运维</h3>
     <button onclick="doBackup()">立即备份</button>
     <button class="danger" onclick="showRestore()">从备份恢复</button>
@@ -62,7 +62,7 @@
       <button id="btnShutdown" class="danger" disabled onclick="showPower('shutdown')">关机（5 分钟）</button>
       <button id="btnCancelPower" disabled onclick="showPower('cancelShutdown')">取消关机/重启</button>
     </div>
-    <div class="warn-text" style="margin-top:8px">仅总管理员可执行；必须填写原因；下发前自动备份中心数据；倒计时内可取消。所有操作写入审计。</div>
+    <div class="warn-text" style="margin-top:8px">管理员可管全部班级，班主任仅本班；必须填写原因；下发前自动备份中心数据；倒计时内可取消。所有操作写入审计。</div>
   </div>
 
   <div class="card" style="margin-bottom:20px">
@@ -70,7 +70,7 @@
     <div id="powerAudit" class="sub">加载中…</div>
   </div>
 
-  <div class="card">
+  <div class="card" id="backupCard">
     <h3>最近备份</h3>
     <div id="backups"></div>
   </div>
@@ -129,6 +129,13 @@
       $('#commit').textContent='基线 '+((v.version&&v.version.baseCommit)||'-');
     });
     loadAgents();loadBackups();loadPowerConfig();loadPowerAudit();
+    // 班主任只看本班设备控制，备份/恢复属管理员能力
+    api('/api/auth/session').then(function(s){
+      if(s.user && s.user.role === 'teacher'){
+        var a=$('#adminTools'); if(a) a.classList.add('hidden');
+        var b=$('#backupCard'); if(b) b.classList.add('hidden');
+      }
+    });
   }
   function loadAgents(){
     api('/api/agent/agents').then(function(r){
@@ -160,9 +167,10 @@
       var hint=$('#powerHint');
       if(!r.ok){hint.textContent='请先以管理员登录（高危命令配置读取失败）';powerCfg=null;syncPowerButtons();return}
       powerCfg=r;
+      var scope = r.scope === 'own' ? '班主任仅本班' : '管理员可管全部';
       hint.textContent=r.enabled
-        ? '已启用 · 总管理员 '+(r.rootAdminPhoneMasked||'已配置')+' · 固定 '+(r.countdownSec||300)+' 秒倒计时 · 期间可取消'
-        : '未启用：需服务器设置 CENTRAL_HIGH_RISK=1 且配置 CENTRAL_ROOT_ADMIN（当前总管理员：'+(r.rootAdminPhoneMasked||'未配置')+'）';
+        ? '已启用 · '+scope+' · 固定 '+(r.countdownSec||300)+' 秒倒计时 · 期间可取消'
+        : '未启用：需服务器设置 CENTRAL_HIGH_RISK=1';
       syncPowerButtons();
     }).catch(function(e){$('#powerHint').textContent='高危配置读取失败：'+e.message});
   }
@@ -192,7 +200,7 @@
     });
   };
   window.showPower=function(cmd){
-    if(!powerCfg||!powerCfg.enabled){alert('高危命令未启用：请联系管理员配置 CENTRAL_HIGH_RISK 与 CENTRAL_ROOT_ADMIN');return}
+    if(!powerCfg||!powerCfg.enabled){alert('高危命令未启用：请联系管理员配置 CENTRAL_HIGH_RISK');return}
     var sel=$('#powerClass');var key=sel&&sel.value;
     if(!key||sel.dataset.online!=='1'){alert('请选择在线班级');return}
     powerCmd=cmd;
