@@ -110,7 +110,7 @@
       (m.note ? '<div class="lh-note">' + m.note + '</div>' : '') + '</div>';
   }).join('');
   panel.innerHTML = '<div class="lh-head"><span class="lh-leaf"></span>' +
-    '<span class="lh-title">班务大屏</span><span class="lh-ver">8.0.2 · 集中版</span>' +
+    '<span class="lh-title">班务大屏</span><span class="lh-ver">8.0.4 · 集中版</span>' +
     '<button class="lh-close" title="关闭">×</button></div>' +
     '<div class="lh-grid">' + gridHtml + '</div>' +
     '<div class="lh-foot">常驻悬浮球 · 点击弹出功能宫格 · 灰色项为集中版暂未实现的能力</div>';
