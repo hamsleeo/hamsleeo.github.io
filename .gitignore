@@ -20,3 +20,5 @@ files/
 
 # 本地服务器数据（含密码哈希与学生信息，勿提交）
 tools/class-screen/local-server/data/
+
+tools/central/data-test/

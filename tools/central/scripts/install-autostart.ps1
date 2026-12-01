@@ -1,0 +1,74 @@
+# 班务大屏集中版 · 计划任务自启安装（SYSTEM 账户，免登录自启）
+# 替代第一版「VBS 放启动文件夹」：重启停在登录界面时服务照样运行。
+# 用法（管理员 PowerShell）：powershell -ExecutionPolicy Bypass -File install-autostart.ps1 -DeployDir "D:\班务大屏集中版"
+param(
+  [Parameter(Mandatory=$true)][string]$DeployDir,
+  [string]$TaskPrefix = 'BanWuCentral',
+  [switch]$Uninstall
+)
+$ErrorActionPreference = 'Stop'
+
+$serverDir = Join-Path $DeployDir 'site\teacher-toolbox\tools\class-screen\local-server'
+$nodeExe   = Join-Path $DeployDir 'node\node.exe'
+$cfExe     = Join-Path $DeployDir 'cloudflared.exe'
+$guardPs1  = Join-Path $DeployDir 'scripts\隧道守护.ps1'
+$Q = [char]34
+
+function Remove-Task([string]$name) {
+  if (Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue) {
+    Unregister-ScheduledTask -TaskName $name -Confirm:$false -ErrorAction SilentlyContinue
+    Write-Host "  [卸载] 已删除计划任务 $name"
+  }
+}
+function New-Task([string]$name, [string]$exe, [string]$args, [string]$workDir) {
+  $action = New-ScheduledTaskAction -Execute $exe -Argument $args -WorkingDirectory $workDir
+  $trigger = New-ScheduledTaskTrigger -AtStartup
+  $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+    -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit (New-TimeSpan -Seconds 0)
+  $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+  Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger `
+    -Settings $settings -Principal $principal -Force | Out-Null
+  Write-Host "  [安装] $name  (SYSTEM / 开机触发 / 失败重启3次)"
+}
+
+if ($Uninstall) {
+  Remove-Task ($TaskPrefix + '-Server')
+  Remove-Task ($TaskPrefix + '-TunnelGuard')
+  Write-Host '卸载完成。'
+  exit 0
+}
+
+if (-not (Test-Path $nodeExe)) { Write-Host "  [错误] 找不到 $nodeExe"; exit 1 }
+if (-not (Test-Path $serverDir)) { Write-Host "  [错误] 找不到 $serverDir"; exit 1 }
+
+Write-Host '==============================================================='
+Write-Host '班务大屏集中版 · 计划任务自启安装（SYSTEM 免登录）'
+Write-Host '==============================================================='
+Write-Host "  部署目录: $DeployDir"
+
+# 1) 数据服务：node server.js（输出写日志）
+New-Task ($TaskPrefix + '-Server') $nodeExe 'server.js' $serverDir
+
+# 2) 隧道守护：每 2 分钟检查 8 条隧道，掉线自动修复（HTTP2/IPv4）
+if (Test-Path $guardPs1) {
+  $guardArgs = '-NoProfile -ExecutionPolicy Bypass -File ' + $Q + $guardPs1 + $Q
+  $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $guardArgs -WorkingDirectory $DeployDir
+  $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 2)
+  $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+    -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
+  $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+  Register-ScheduledTask -TaskName ($TaskPrefix + '-TunnelGuard') -Action $action -Trigger $trigger `
+    -Settings $settings -Principal $principal -Force | Out-Null
+  Write-Host "  [安装] $TaskPrefix-TunnelGuard  (SYSTEM / 每2分钟 / HTTP2+IPv4自愈)"
+} else {
+  Write-Host "  [跳过] 未找到隧道守护脚本：$guardPs1"
+}
+
+# 3) 启动服务（安装后立即生效，无需重启）
+Start-ScheduledTask -TaskName ($TaskPrefix + '-Server') -ErrorAction SilentlyContinue
+
+Write-Host ''
+Write-Host '安装完成。验证：'
+Write-Host '  Get-ScheduledTask | ? TaskName -like "BanWuCentral*"'
+Write-Host '  curl http://127.0.0.1:8080/api/health'
+Write-Host '注意：SYSTEM 账户下云盘/映射盘可能不可见，部署目录请放本地磁盘。'

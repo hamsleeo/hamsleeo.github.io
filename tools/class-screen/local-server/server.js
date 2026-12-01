@@ -10,12 +10,27 @@ const path = require('path');
 const crypto = require('crypto');
 
 const ROOT = path.resolve(__dirname, '../../..');
-const DATA_DIR = path.join(__dirname, 'data');
+// 数据目录可用环境变量覆盖（测试/迁移/多实例用），默认仍是本地 data/
+const DATA_DIR = process.env.CENTRAL_DATA_DIR || path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const SEED_FILE = path.join(DATA_DIR, 'seed-main.json');
 const PORT = Number(process.env.PORT || 8080);
 const HOST = process.env.HOST || '0.0.0.0';
 const SESSION_DAYS = 30;
+
+/* ---------- M8-A 集中版运维增强（默认关闭，CENTRAL_OPS=1 启用）----------
+   设计：不改原有业务逻辑，只在鉴权后追加 /api/ops/* 接口。
+   原版大屏/管理端behavior 完全不变。 */
+const CENTRAL_OPS = process.env.CENTRAL_OPS === '1';
+const OPS_BACKUP = CENTRAL_OPS ? require('../../central/ops/backup.js') : null;
+const OPS_VERSION = CENTRAL_OPS ? require('../../central/ops/version.js') : null;
+const CENTRAL_ROOT = path.resolve(__dirname, '../../central'); // tools/central（VERSION.json 所在）
+const BACKUP_INTERVAL_H = Number(process.env.BACKUP_INTERVAL_H || 6);
+if (CENTRAL_OPS) {
+  OPS_BACKUP.startSchedule(DATA_DIR, BACKUP_INTERVAL_H, msg => console.log('[central] ' + msg));
+  console.log('[central] 运维增强已启用：版本 ' + (OPS_VERSION.readVersion(CENTRAL_ROOT).version || {}).version +
+    '，备份间隔 ' + BACKUP_INTERVAL_H + ' 小时');
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -119,6 +134,16 @@ function saveDb(next) {
   fs.renameSync(tmp, DB_FILE);
 }
 
+// M8-A：变更前自动备份（节流：同一分钟内只备份一次，避免登录/会话写入刷屏）
+let lastChangeBackup = 0;
+function backupBeforeChange(tag) {
+  if (!CENTRAL_OPS || !OPS_BACKUP) return;
+  const t = Date.now();
+  if (t - lastChangeBackup < 60000) return;
+  lastChangeBackup = t;
+  OPS_BACKUP.backupDb(DATA_DIR, tag || 'before-change');
+}
+
 function hashPassword(password, salt) {
   return crypto.scryptSync(String(password), salt, 64).toString('hex');
 }
@@ -201,7 +226,48 @@ async function handleApi(req, res, urlObj) {
   const p = urlObj.pathname;
   const method = req.method;
 
-  if (p === '/api/health' && method === 'GET') return sendJson(res, 200, { ok: true, mode: 'local', time: now() });
+  if (p === '/api/health' && method === 'GET') {
+    const info = { ok: true, mode: 'local', time: now() };
+    if (CENTRAL_OPS) {
+      const vr = OPS_VERSION.readVersion(CENTRAL_ROOT);
+      info.central = true;
+      info.version = vr.ok ? vr.version.version : 'unknown';
+      // 按 Host 头分班（M8-D 预置）：cN.smartlearner.top → classN
+      const host = String(req.headers.host || '').toLowerCase().split(':')[0];
+      const cm = /^c([1-8])\.smartlearner\.top$/.exec(host);
+      if (cm) info.boardHint = 'class' + cm[1];
+    }
+    return sendJson(res, 200, info);
+  }
+
+  /* ---------- M8-A 运维接口（需管理员登录 + 二次确认）---------- */
+  if (CENTRAL_OPS && p.indexOf('/api/ops/') === 0) {
+    const admin = requireAdmin(req, res);
+    if (!admin) return;
+
+    if (p === '/api/ops/version' && method === 'GET') {
+      const vr = OPS_VERSION.readVersion(CENTRAL_ROOT);
+      return sendJson(res, 200, { ok: vr.ok, version: vr.version || null, error: vr.error || null });
+    }
+    if (p === '/api/ops/backups' && method === 'GET') {
+      return sendJson(res, 200, { ok: true, backups: OPS_BACKUP.listBackups(DATA_DIR) });
+    }
+    if (p === '/api/ops/backup' && method === 'POST') {
+      const body = await readBody(req);
+      if (body.confirmed !== true) return fail(res, 400, '需要二次确认');
+      const name = OPS_BACKUP.backupDb(DATA_DIR, String(body.tag || 'manual-' + (admin.displayName || 'admin')));
+      return name ? sendJson(res, 200, { ok: true, name: name }) : fail(res, 500, '备份失败，请检查磁盘空间与权限');
+    }
+    if (p === '/api/ops/restore' && method === 'POST') {
+      const body = await readBody(req);
+      if (body.confirmed !== true) return fail(res, 400, '需要二次确认（恢复会覆盖当前数据）');
+      const result = OPS_BACKUP.restoreBackup(DATA_DIR, String(body.name || ''));
+      if (!result.ok) return fail(res, 400, result.error);
+      // 恢复 db.json 后必须重载内存中的 db，否则内存与磁盘不一致
+      db = initDb();
+      return sendJson(res, 200, Object.assign({ ok: true }, result));
+    }
+  }
 
   /* ---------- 数据版本号：极轻量探测，供大屏/壁纸判断是否要刷新 ----------
      只返回数字 rev，不携带整份班级数据；大屏每几秒探测一次也几乎零开销。 */
@@ -300,6 +366,7 @@ async function handleApi(req, res, urlObj) {
       const body = await readBody(req);
       if (!body.data || typeof body.data !== 'object') return fail(res, 400, '数据格式错误');
       const row = db.boards[key] || { data: {}, updated_at: now(), owner_name: '' };
+      backupBeforeChange('before-board-' + key);
       row.data = body.data;
       row.updated_at = now();
       row.owner_name = u.displayName || u.phone;
@@ -331,6 +398,7 @@ async function handleApi(req, res, urlObj) {
     }
     const row = db.boards[key] || { data: {}, updated_at: now(), owner_name: '' };
     row.data = row.data || {};
+    backupBeforeChange('before-homework-' + key);
     row.data.homework = clean;
     row.updated_at = now();
     row.owner_name = '大屏作业编辑';
@@ -360,6 +428,7 @@ async function handleApi(req, res, urlObj) {
     }
     const row = db.boards[key] || { data: {}, updated_at: now(), owner_name: '' };
     row.data = row.data || {};
+    backupBeforeChange('before-fun-' + key);
     row.data.fun = clean;
     row.updated_at = now();
     row.owner_name = '大屏消消乐编辑';
