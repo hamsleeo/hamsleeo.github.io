@@ -471,6 +471,7 @@
     setUserRole: setUserRole, createClass: createClass,
     listBlocked: listBlocked, deleteTeacher: deleteTeacher, restoreTeacher: restoreTeacher,
     getSession: getSession, restoreAuth: restoreAuth,
+    createAccount: function () { return Promise.reject(new Error('云端版请到云端控制台创建账号')); },
     signInWithWorkBuddy: signInWithWorkBuddy,
     sendPhoneCode: sendPhoneCode, verifyPhoneCode: verifyPhoneCode,
     signInWithPassword: signInWithPassword, changePassword: changePassword,

@@ -17,7 +17,10 @@ const REQUIRED_FEATURES = [
   'tunnelGuardian',      // 隧道守护 HTTP2/IPv4 + 自愈
   'strongPassword',      // 强密码 + 登录锁定
   'localProxy',          // 极简本机代理注册/心跳/命令通道
-  'controlledPowerOps'   // 关机/重启受控：总管理员+原因+5分钟可取消+备份+审计
+  'controlledPowerOps',  // 关机/重启受控：角色与班级授权+原因+5分钟可取消+备份+审计
+  'doubleConfirmPower',  // 关机/重启两道独立确认弹窗 + 服务端 confirmed2 校验
+  'launcherGrid',        // 右下角常驻悬浮球 + 16 模块宫格（借鉴小橙看班）
+  'adminCreatedAccounts' // 不开放自助注册，账号仅管理员后台新建并分发
 ];
 
 function readVersion(root) {

@@ -99,8 +99,28 @@
     <input id="powerReason" maxlength="120" placeholder="例如：放学后统一维护，已通知班主任">
     <label class="sub" style="display:block;margin-top:6px"><input type="checkbox" id="powerAck" style="width:auto;margin:0 6px 0 0"> 我已确认当前未上课，并会在倒计时内完成取消或交接</label>
     <div style="margin-top:14px">
-      <button class="danger" id="powerSubmit" onclick="doPower()">确认下发</button>
+      <button class="danger" id="powerSubmit" onclick="doPower()">下一步：最终确认</button>
       <button onclick="closePower()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 第二道独立确认弹窗：防止误触。必须手动输入「确认执行」才能下发 -->
+<div class="modal hidden" id="powerModal2">
+  <div class="modal-box">
+    <h3>最终确认 · 防止误触（第 2 道）</h3>
+    <div class="warn-text">这是最后一次确认。请核对下方信息；一旦下发，目标机将在 5 分钟后执行，倒计时内可取消。</div>
+    <div class="row" style="margin-top:10px"><span>操作</span><span id="p2Cmd">—</span></div>
+    <div class="row"><span>目标班级</span><span id="p2Target">—</span></div>
+    <div class="row"><span>操作原因</span><span id="p2Reason">—</span></div>
+    <div class="row"><span>倒计时</span><span>5 分钟（期间可取消）</span></div>
+    <label class="sub" style="display:block;margin-top:12px">请输入「确认执行」四个字以继续（防误触）</label>
+    <input id="p2Phrase" maxlength="10" placeholder="确认执行" autocomplete="off" />
+    <label class="sub" style="display:block;margin-top:6px"><input type="checkbox" id="p2Ack" style="width:auto;margin:0 6px 0 0"> 我再次确认这不是误触，且已通知相关班主任</label>
+    <div style="margin-top:14px">
+      <button class="danger" id="p2Submit" onclick="doPowerFinal()">确认执行</button>
+      <button onclick="backPowerStep1()">返回上一步</button>
+      <button onclick="closePower2()">取消</button>
     </div>
   </div>
 </div>
@@ -218,13 +238,33 @@
     $('#powerReason').value='';$('#powerAck').checked=false;
     $('#powerModal').classList.remove('hidden');
   };
-  window.closePower=function(){$('#powerModal').classList.add('hidden')};
+  window.closePower=function(){$('#powerModal').classList.add('hidden');$('#powerModal2').classList.add('hidden')};
+  window.closePower2=function(){$('#powerModal2').classList.add('hidden')};
+  // 第 1 道：原因 + 勾选；通过后进入第 2 道，不直接下发
   window.doPower=function(){
     var reason=($('#powerReason').value||'').trim();
     if(reason.length<4||reason.length>120){alert('请填写 4–120 字操作原因');return}
     if(!$('#powerAck').checked){alert('请勾选确认');return}
     var key=$('#powerClass').value;
-    api('/api/agent/command',{method:'POST',body:JSON.stringify({key:key,cmd:powerCmd,params:{reason:reason},confirmed:true})}).then(function(r){
+    if(!key){alert('请选择班级');return}
+    var cmdNames={restart:'重启',shutdown:'关机',cancelShutdown:'取消关机/重启'};
+    $('#p2Cmd').textContent=cmdNames[powerCmd]||powerCmd;
+    $('#p2Target').textContent=key;
+    $('#p2Reason').textContent=reason;
+    $('#p2Phrase').value='';$('#p2Ack').checked=false;
+    $('#powerModal').classList.add('hidden');
+    $('#powerModal2').classList.remove('hidden');
+  };
+  window.backPowerStep1=function(){$('#powerModal2').classList.add('hidden');$('#powerModal').classList.remove('hidden')};
+  // 第 2 道：必须输入「确认执行」+ 勾选，才真正下发；服务端还会校验 confirmed2
+  window.doPowerFinal=function(){
+    if(($('#p2Phrase').value||'').trim()!=='确认执行'){alert('请输入「确认执行」四个字');return}
+    if(!$('#p2Ack').checked){alert('请再次勾选确认');return}
+    var key=$('#powerClass').value;
+    var reason=($('#powerReason').value||'').trim();
+    api('/api/agent/command',{method:'POST',body:JSON.stringify({
+      key:key,cmd:powerCmd,params:{reason:reason,ack2:'确认执行'},confirmed:true,confirmed2:true
+    })}).then(function(r){
       $('#opResult').textContent=r.ok
         ? ('已下发 '+powerCmd+' 到 '+key+'（命令 '+(r.id||'')+'），5 分钟内可取消')
         : ('失败：'+(r.error||''));

@@ -372,8 +372,12 @@ async function handleApi(req, res, urlObj) {
 
       if (high) {
         if (!CENTRAL_HIGH_RISK) return fail(res, 403, '高危命令未启用：需设置 CENTRAL_HIGH_RISK=1');
+        // M8-H：两道独立确认弹窗，服务端必须同时收到两个确认标志与口令，防止绕过前端误触
+        if (body.confirmed2 !== true) return fail(res, 400, '缺少第二道确认，请完成最终确认弹窗');
+        if (String((body.params || {}).ack2 || '') !== '确认执行') return fail(res, 400, '第二道确认口令不正确');
         // 已通过 canControlClass：管理员可跨班，班主任仅本班，故授权成立
         ctx.authorized = true;
+        ctx.doubleConfirmed = true;
         ctx.rootAdmin = user.role === 'admin'; // 兼容旧审计字段
         if (OPS_AGENT.POWER_COMMANDS[cmd]) {
           // 执行前给中心数据做快照：命令被代理取走前完成，失败则整个下发撤销
@@ -389,6 +393,7 @@ async function handleApi(req, res, urlObj) {
         db.opsAudit.push({ at: Date.now(), action: high ? 'high-risk-issue' : 'issue',
           key: key, cmd: cmd, from: ctx.rootAdminName, phone: user.phone,
           role: user.role, authorizedBy: user.role === 'admin' ? '管理员' : '本班班主任',
+          doubleConfirmed: high ? true : null,
           reason: high ? String((body.params || {}).reason || '').trim() : null,
           backup: ctx.backup || null, commandId: r.id });
         saveDb(db);
@@ -642,6 +647,32 @@ async function handleApi(req, res, urlObj) {
     if (!requireAdmin(req, res)) return;
     const list = db.users.map(u => Object.assign(publicUser(u), { classes: classesOf(u) }));
     return sendJson(res, 200, list);
+  }
+
+  // M8-G 管理员后台建号：本系统仅供学校班主任使用，不开放自助注册。
+  // 管理员填姓名+手机号+初始密码建号，再在「分配班级」里勾选；账号密码由管理员线下分发。
+  if (p === '/api/users' && method === 'POST') {
+    const admin = requireAdmin(req, res);
+    if (!admin) return;
+    const body = await readBody(req);
+    const phone = String(body.phone || '').replace(/\D/g, '');
+    const password = String(body.password || '');
+    const displayName = String(body.displayName || body.name || '').trim().slice(0, 20);
+    if (!/^1\d{10}$/.test(phone)) return fail(res, 400, '请输入正确的 11 位手机号');
+    if (!displayName) return fail(res, 400, '请填写姓名');
+    const strong = OPS_SECURITY ? OPS_SECURITY.validatePassword(password) : { ok: password.length >= 6 };
+    if (!strong.ok) return fail(res, 400, strong.error || '密码至少 6 位');
+    if (db.users.some(x => x.phone === phone)) return fail(res, 400, '该手机号已存在');
+    if (db.blocklist.some(b => b.phone === phone)) return fail(res, 400, '该手机号在停用名单中，请先恢复');
+    const role = body.role === 'admin' ? 'admin' : 'teacher';
+    const u = makeUser(phone, password, role, displayName);
+    u.mustChangePassword = true;
+    db.users.push(u);
+    db.opsAudit = db.opsAudit || [];
+    db.opsAudit.push({ at: now(), action: 'create-user', by: admin.displayName || admin.phone,
+      user: displayName, phone: phone.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2'), role: role });
+    saveDb(db);
+    return sendJson(res, 200, Object.assign({ initialPassword: password }, publicUser(u)));
   }
 
   const assignMatch = /^\/api\/users\/([^/]+)\/assign$/.exec(p);

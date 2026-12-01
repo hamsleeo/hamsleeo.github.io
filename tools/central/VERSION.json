@@ -1,10 +1,10 @@
 {
   "product": "班务大屏集中版",
-  "version": "8.0.2-M8F",
-  "stage": "M8-F",
-  "baseCommit": "b109168",
-  "builtAt": "2026-12-01T08:20:54.007Z",
-  "description": "集中式本地服务器完整交付 + 班主任本班受控运维：版本契约/备份恢复/自启/隧道自愈/账号安全/极简代理/V2全功能迁移/域名Host分班/运维台/关机重启受控（班主任本班、管理员全部）。",
+  "version": "8.0.4-M8H",
+  "stage": "M8-H",
+  "baseCommit": "973aabd",
+  "builtAt": "2026-12-01T10:20:00.000Z",
+  "description": "集中式本地服务器完整交付 + 班主任本班受控运维 + 常驻悬浮球宫格 + 管理员后台建号：版本契约/备份恢复/自启/隧道自愈/账号安全/极简代理/V2全功能迁移/域名Host分班/运维台/关机重启受控（班主任本班、管理员全部）/16模块宫格入口/账号仅管理员后台创建。",
   "features": {
     "versionContract": true,
     "autoBackup": true,
@@ -12,7 +12,10 @@
     "tunnelGuardian": true,
     "strongPassword": true,
     "localProxy": true,
-    "controlledPowerOps": true
+    "controlledPowerOps": true,
+    "doubleConfirmPower": true,
+    "launcherGrid": true,
+    "adminCreatedAccounts": true
   },
-  "notes": "features 中各阶段完成时由开发脚本置 true；打包前 verify-build.js 会校验全部为 true 且 buildCommit==HEAD。高危命令默认关闭，需 CENTRAL_HIGH_RISK=1；权限由角色与班级分配决定（管理员全部，班主任仅本班）。"
+  "notes": "features 中各阶段完成时由开发脚本置 true；打包前 verify-build.js 会校验全部为 true 且 buildCommit==HEAD。D1：高危命令部署时默认启用，仅 -DisableHighRisk 关闭；D2：右下角常驻悬浮球点击弹出 16 宫格（借鉴小橙看班）；D3：c1~c8.smartlearner.top DNS/HTTPS 已生效；D4：沿用现网名单，不开放自助注册，账号仅管理员后台新建并分发；D5：热迁移部署当天装机前做一致性校验+指纹对账；D6 在线版后续提出。M8-H：关机/重启必须两道独立确认弹窗（原因勾选+输入「确认执行」并再勾选），服务端校验 confirmed2+ack2，审计 doubleConfirmed。"
 }

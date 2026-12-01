@@ -34,7 +34,7 @@ function req(method, path, body, headers) {
   let r = await req('GET', '/api/health');
   ok('health 200', r.status === 200);
   ok('health 含 central=true', r.json && r.json.central === true);
-  ok('health 含版本号', r.json && /8\.0\.0/.test(r.json.version || ''));
+  ok('health 含版本号', r.json && /^8\./.test(r.json.version || ''));
   r = await req('GET', '/api/health', undefined, { Host: 'c3.smartlearner.top' });
   ok('Host 头分班 c3→class3', r.json && r.json.boardHint === 'class3');
 
@@ -57,8 +57,11 @@ function req(method, path, body, headers) {
   ok('拿到 token', !!token);
   const auth = { Authorization: 'Bearer ' + token };
 
+  // M8-F：只读运维接口对 teacher 开放（可看版本/高危配置），写接口仍限管理员
   r = await req('GET', '/api/ops/version', undefined, auth);
-  ok('teacher 访问 ops/version 403（越权拦截）', r.status === 403);
+  ok('teacher 可读 ops/version 200', r.status === 200 && r.json.ok);
+  r = await req('POST', '/api/ops/backup', { confirmed: true }, auth);
+  ok('teacher 不能写 ops/backup 403', r.status === 403);
 
   // 4) 原版行为不受影响
   r = await req('GET', '/api/classes', undefined, auth);

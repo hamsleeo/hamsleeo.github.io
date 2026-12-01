@@ -143,6 +143,9 @@
         return { access_token: r.access_token, user: r.user };
       });
   }
+  function createAccount(phone, password, displayName, role) {
+    return api('/api/users', { method: 'POST', body: { phone: phone, password: password, displayName: displayName, role: role || 'teacher' } });
+  }
   function signOut() {
     return api('/api/auth/logout', { method: 'POST', body: {} }).catch(function () {})
       .then(function () { try { localStorage.removeItem(TOKEN_KEY); } catch (e) {} });
@@ -161,8 +164,9 @@
   function confirmPasswordReset() { return localOnlyError(); }
 
   function hideCloudOnlyAuth() {
-    // 本地服务器版：登录即注册，完全没有短信验证码流程。
-    // 隐藏「验证码登录 / 首次注册 / 忘记密码」入口，只保留「密码登录」。
+    // 本地服务器版：无短信验证码流程。
+    // 本系统仅供学校班主任使用：账号一律由管理员后台新建并线下分发，
+    // 不开放任何自助注册；隐藏「注册 / 验证码 / 忘记密码」全部入口。
     var sels = [
       '[data-auth="code"]', '[data-auth="register"]', '[data-auth="reset"]',
       '[data-auth-pane="code"]', '[data-auth-pane="register"]', '[data-auth-pane="reset"]',
@@ -181,10 +185,10 @@
       tip.id = 'localAuthTip';
       tip.className = 'auth-tip';
       tip.textContent = '本地版无需短信验证码：输入手机号和密码登录。';
-      // M8-B 集中版：账号由管理员统一发放，无自动注册；文案按服务端标志切换
+      // M8-G 集中版：账号由管理员后台新建并分发，不开放自助注册
       try {
         fetch('/api/health').then(function (r) { return r.json(); }).then(function (h) {
-          if (h && h.central) tip.textContent = '集中版账号由管理员统一发放；首次登录后请修改密码。连续 5 次错误将锁定 15 分钟。';
+          if (h && h.central) tip.textContent = '集中版账号由管理员统一创建并分发，不开放自助注册；连续 5 次错误锁定 15 分钟。';
         }).catch(function () {});
       } catch (e) {}
       var btn = loginPane.querySelector('#pwdLogin');
@@ -213,6 +217,7 @@
     listBlocked: listBlocked, deleteTeacher: deleteTeacher, restoreTeacher: restoreTeacher,
     getSession: getSession, restoreAuth: restoreAuth,
     signInWithWorkBuddy: signInWithWorkBuddy,
+    createAccount: createAccount,
     sendPhoneCode: sendPhoneCode, verifyPhoneCode: verifyPhoneCode,
     signInWithPassword: signInWithPassword, changePassword: changePassword,
     sendPasswordResetCode: sendPasswordResetCode,

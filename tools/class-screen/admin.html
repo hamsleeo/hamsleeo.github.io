@@ -540,7 +540,18 @@
 
         <!-- ============ 班级与权限（仅管理员） ============ -->
         <section class="page admin-only" data-pane="access" hidden>
-          <div class="page-head"><h1>班级与权限</h1><p>创建班级、分配班主任、删除与恢复注册信息</p></div>
+          <div class="page-head"><h1>班级与权限</h1><p>创建班级、新建账号、分配班主任、删除与恢复</p></div>
+          <div class="card">
+            <h2>新建账号 <small>本系统仅供班主任使用，不开放自助注册</small></h2>
+            <p class="hint">管理员填写姓名、手机号与初始密码创建账号（默认班主任），建好后到下方「分配班级」勾选班级，再把账号密码线下分发给本人。密码需包含大小写字母、数字和符号，且不少于 10 位。</p>
+            <div class="inline-form">
+              <input id="newUserName" placeholder="姓名，如 王老师" />
+              <input id="newUserPhone" maxlength="11" placeholder="11 位手机号" />
+              <input id="newUserPwd" type="password" placeholder="初始密码" />
+              <button class="primary sm" id="createUser">新建账号</button>
+            </div>
+            <div id="createUserResult" class="hint"></div>
+          </div>
           <div class="card">
             <h2>新建班级</h2>
             <p class="hint">班级代码用于大屏网址，例如 main、class2、yiban（2-32 位字母数字）。创建后把对应大屏网址发给该班班主任。</p>

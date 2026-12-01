@@ -1465,6 +1465,20 @@
       await initAccess(); await renderAdminPanel(); toast('班级已创建');
     } catch (e) { toast('创建失败：' + e.message); }
   });
+  $('#createUser').addEventListener('click', async function () {
+    var name = ($('#newUserName').value || '').trim();
+    var phone = ($('#newUserPhone').value || '').trim();
+    var pwd = $('#newUserPwd').value;
+    if (!name) { toast('请填写姓名'); return; }
+    if (!/^1\d{10}$/.test(phone)) { toast('请输入正确的 11 位手机号'); return; }
+    if (!pwd) { toast('请填写初始密码'); return; }
+    try {
+      var r = await CloudAPI.createAccount(phone, pwd, name, 'teacher');
+      $('#newUserName').value = ''; $('#newUserPhone').value = ''; $('#newUserPwd').value = '';
+      $('#createUserResult').textContent = '账号已创建：' + name + ' · ' + phone + ' · 初始密码已设置。请到下方分配班级，并把账号密码线下分发。';
+      await initAccess(); await renderAdminPanel(); toast('账号已创建，请分配班级');
+    } catch (e) { toast('创建失败：' + e.message); }
+  });
   $('#reloadUsers').addEventListener('click', renderAdminPanel);
   $('#userList').addEventListener('change', async function (e) {
     var cb = e.target.closest('[data-assign-user]'); if (!cb) return;

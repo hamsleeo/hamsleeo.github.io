@@ -33,6 +33,13 @@ function req(method, p, body, headers) {
     r.on('error', reject); if (data) r.write(data); r.end();
   });
 }
+// M8-H：高危命令必须两道确认。测试里统一带 confirmed2 + 口令。
+function hi(key, cmd, params, auth, extra) {
+  const p = Object.assign({ reason: '放学后统一维护' }, params || {});
+  const b = Object.assign({ key: key, cmd: cmd, params: p, confirmed: true, confirmed2: true }, extra || {});
+  b.params = Object.assign({}, p, { ack2: '确认执行' }, (extra && extra.params) || {});
+  return req('POST', '/api/agent/command', b, auth);
+}
 function seedDb() {
   fs.rmSync(DATA_DIR, { recursive: true, force: true });
   fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -97,20 +104,20 @@ async function waitHealth() {
     ok('管理员看到全部代理', r.status === 200 && r.json.agents.length === 2);
 
     // 3) 班级级授权
-    r = await req('POST', '/api/agent/command',
-      { key: 'class2', cmd: 'shutdown', params: { reason: '越权测试' }, confirmed: true }, TEACHER_AUTH);
+    r = await hi('class2', 'shutdown', { reason: '越权测试' }, TEACHER_AUTH);
     ok('班主任不能控制他班 403', r.status === 403, r.raw.slice(0, 120));
-    r = await req('POST', '/api/agent/command',
-      { key: 'class1', cmd: 'shutdown', params: {}, confirmed: true }, TEACHER_AUTH);
+    r = await hi('class1', 'shutdown', { reason: '' }, TEACHER_AUTH);
     ok('缺操作原因 400', r.status === 400);
-    r = await req('POST', '/api/agent/command',
-      { key: 'class1', cmd: 'shutdown', params: { reason: '放学后统一维护' }, confirmed: false }, TEACHER_AUTH);
+    r = await hi('class1', 'shutdown', {}, TEACHER_AUTH, { confirmed: false });
     ok('未二次确认 400', r.status === 400);
+    r = await hi('class1', 'shutdown', {}, TEACHER_AUTH, { confirmed2: false });
+    ok('缺第二道确认 400', r.status === 400);
+    r = await hi('class1', 'shutdown', {}, TEACHER_AUTH, { params: { ack2: '随便写' } });
+    ok('第二道口令错误 400', r.status === 400);
 
     const backupsBefore = fs.existsSync(path.join(DATA_DIR, 'backups'))
       ? fs.readdirSync(path.join(DATA_DIR, 'backups')).filter(n => /before-shutdown-class1/.test(n)).length : 0;
-    r = await req('POST', '/api/agent/command',
-      { key: 'class1', cmd: 'shutdown', params: { reason: '放学后统一维护' }, confirmed: true }, TEACHER_AUTH);
+    r = await hi('class1', 'shutdown', {}, TEACHER_AUTH);
     ok('班主任可关闭本班 200', r.status === 200 && !!r.json.id, r.raw.slice(0, 120));
     const cmdId = r.json && r.json.id;
     const backupsAfter = fs.existsSync(path.join(DATA_DIR, 'backups'))
@@ -128,8 +135,7 @@ async function waitHealth() {
     ok('代理回传结果 200', r.status === 200);
 
     // 5) 管理员跨班 + 审计隔离
-    r = await req('POST', '/api/agent/command',
-      { key: 'class2', cmd: 'restart', params: { reason: '放学后统一重启' }, confirmed: true }, ADMIN_AUTH);
+    r = await hi('class2', 'restart', { reason: '放学后统一重启' }, ADMIN_AUTH);
     ok('管理员可重启他班 200', r.status === 200 && !!r.json.id, r.raw.slice(0, 120));
     r = await req('GET', '/api/ops/audit', undefined, TEACHER_AUTH);
     ok('班主任审计仅本班', r.status === 200 && r.json.audit.length > 0 && r.json.audit.every(a => a.key === 'class1'));
@@ -140,8 +146,7 @@ async function waitHealth() {
     ok('审计已写入 db.json', (persisted.opsAudit || []).some(a => a.commandId === cmdId));
 
     // 6) 取消命令（班主任本班）
-    r = await req('POST', '/api/agent/command',
-      { key: 'class1', cmd: 'cancelShutdown', params: { reason: '已上课，取消关机' }, confirmed: true }, TEACHER_AUTH);
+    r = await hi('class1', 'cancelShutdown', { reason: '已上课，取消关机' }, TEACHER_AUTH);
     ok('取消命令下发 200', r.status === 200 && !!r.json.id);
     r = await req('GET', '/api/agent/poll?key=class1', undefined, AGENT_AUTH);
     ok('代理收到取消命令', r.status === 200 && r.json.commands.some(c => c.cmd === 'cancelShutdown'));

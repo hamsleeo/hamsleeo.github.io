@@ -6,7 +6,8 @@ param(
   [string]$TaskPrefix = 'BanWuCentral',
   [string]$AgentToken = '',
   [string]$RootAdminPhone = '',
-  [switch]$EnableHighRisk,
+  [switch]$EnableHighRisk,      # 兼容旧用法：默认已启用，保留此参数只为不破坏旧命令
+  [switch]$DisableHighRisk,     # 仅此开关显式关闭高危命令
   [switch]$SkipEnv,
   [switch]$Uninstall
 )
@@ -52,7 +53,8 @@ if (-not $SkipEnv) {
   [Environment]::SetEnvironmentVariable('BACKUP_INTERVAL_H','6','Machine')
   if ($AgentToken) { [Environment]::SetEnvironmentVariable('AGENT_TOKEN',$AgentToken,'Machine') }
   if ($RootAdminPhone) { [Environment]::SetEnvironmentVariable('CENTRAL_ROOT_ADMIN',$RootAdminPhone,'Machine') }
-  $hr = if ($EnableHighRisk) { '1' } else { '0' }
+  # D1：部署时默认启用高危命令；仅显式 -DisableHighRisk 才关闭
+  $hr = if ($DisableHighRisk) { '0' } else { '1' }
   [Environment]::SetEnvironmentVariable('CENTRAL_HIGH_RISK',$hr,'Machine')
   Write-Host "  [环境] CENTRAL_OPS=1 / PORT=8080 / CENTRAL_HIGH_RISK=$hr / 总管理员=$RootAdminPhone"
 }
@@ -89,4 +91,5 @@ Write-Host '安装完成。验证：'
 Write-Host '  Get-ScheduledTask | ? TaskName -like "BanWuCentral*"'
 Write-Host '  curl http://127.0.0.1:8080/api/health'
 Write-Host '注意：SYSTEM 账户下云盘/映射盘可能不可见，部署目录请放本地磁盘。'
-Write-Host '高危命令：需 -EnableHighRisk 才会启用；管理员可管全部班级，班主任凭班级分配仅可管本班（-RootAdminPhone 仅作审计标记，可选）。'
+Write-Host '高危命令：默认启用（D1）；管理员可管全部班级，班主任凭班级分配仅可管本班（-RootAdminPhone 仅作审计标记，可选）。'
+Write-Host '如需关闭高危命令，安装时加 -DisableHighRisk。账号不开放自助注册，统一由管理员后台新建并分发。'
