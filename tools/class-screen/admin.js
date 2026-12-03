@@ -198,12 +198,32 @@
     state.schedule = (ws[todayKey] && ws[todayKey].length) ? ws[todayKey] : (ws[1] || []);
     state.homework = Object.keys(by).map(function (k) { return { subject: k, items: by[k] }; });
     state.duty = lines('duty').map(function (l) { var p = l.split('|'); return { task: p[0] || '值日', names: p[1] || '' }; });
+    // 一周值日：读取 duty1~duty7，并把当天的值日同步到 duty 兼容字段
+    var wduty = {};
+    for (var dd = 1; dd <= 7; dd++) {
+      wduty[dd] = lines('duty' + dd).map(function (l) { var p = l.split('|'); return { task: p[0] || '值日', names: p[1] || '' }; });
+    }
+    state.weeklyDuty = wduty;
+    var todayDutyKey = new Date().getDay() || 7;
+    state.duty = (wduty[todayDutyKey] && wduty[todayDutyKey].length) ? wduty[todayDutyKey] : state.duty;
     state.announcements = lines('notices').map(function (l, i) { var p = l.split('|'); return { title: p[0] || '公告', text: p[1] || '', accent: p[2] || ['#ffc97a', '#7fd6c0', '#9db8ff'][i % 3] }; });
     state.leaves = lines('leaves').map(function (l) { var p = l.split('|'); return { name: p[0] || '', reason: p[1] || '', start: p[2] || '', end: p[3] || p[2] || '' }; });
     state.models = lines('models').map(function (l) { var p = l.split('|'); return { name: p[0] || '', role: p[1] || '优秀学生', score: +p[2] || 0, emoji: p[3] || '🌟' }; });
     state.fun = lines('fun').map(function (l) { var p = l.split('|'); return { subject: p[0] || '其他', title: p[1] || '任务', total: +p[2] || 45, done: +p[3] || 0, unfinished: p[4] || '' }; });
     var periodsBox = $('#periodsList');
     if (periodsBox) state.periods = collectPeriods();
+    // 作息时间同步（双保险）：把第 i 节预设套用到每天课表第 i 节，
+    // 确保即使 change 事件未触发（粘贴/脚本改值），保存后大屏课表也是新时间。
+    var periodsNow = state.periods || [];
+    for (var pd = 1; pd <= 7; pd++) {
+      (state.weeklySchedule[pd] || []).forEach(function (c, ci) {
+        if (periodsNow[ci] && periodsNow[ci].start && periodsNow[ci].end) {
+          c.start = periodsNow[ci].start;
+          c.end = periodsNow[ci].end;
+        }
+      });
+    }
+    state.schedule = (state.weeklySchedule[todayKey] && state.weeklySchedule[todayKey].length) ? state.weeklySchedule[todayKey] : (state.weeklySchedule[1] || []);
     var styleBox = $('#moduleStyleList');
     if (styleBox) collectModuleStyles();
   }
@@ -223,6 +243,14 @@
     var hw = []; state.homework.forEach(function (h) { h.items.forEach(function (it) { hw.push([h.subject, it.title, it.detail].join('|')); }); });
     set('homework', hw.join('\n'));
     set('duty', state.duty.map(function (d) { return [d.task, d.names].join('|'); }).join('\n'));
+    // 一周值日回填：优先 weeklyDuty，老数据把 duty 填到周一~周五
+    var wduty = state.weeklyDuty;
+    if (!wduty || !Object.keys(wduty).length) {
+      wduty = {}; for (var dd = 1; dd <= 7; dd++) wduty[dd] = dd <= 5 ? (state.duty || []) : [];
+    }
+    for (var dd = 1; dd <= 7; dd++) {
+      set('duty' + dd, (wduty[dd] || []).map(function (d) { return [d.task, d.names].join('|'); }).join('\n'));
+    }
     set('notices', state.announcements.map(function (a) { return [a.title, a.text, a.accent].join('|'); }).join('\n'));
     set('leaves', (state.leaves || []).map(function (l) { return [l.name, l.reason, l.start, l.end === l.start ? '' : l.end].join('|'); }).join('\n'));
     set('models', state.models.map(function (m) { return [m.name, m.role, m.score, m.emoji].join('|'); }).join('\n'));
@@ -251,6 +279,12 @@
         var seed = (state.schedule && state.schedule.length) ? state.schedule : [], ws = {};
         for (var wd = 1; wd <= 7; wd++) ws[wd] = wd <= 5 ? seed.slice() : [];
         state.weeklySchedule = ws;
+      }
+      if (!state.weeklyDuty || !Object.keys(state.weeklyDuty).length) {
+        var seedDuty = (state.duty && state.duty.length) ? state.duty : [];
+        var wduty = {};
+        for (var dd = 1; dd <= 7; dd++) wduty[dd] = dd <= 5 ? seedDuty.map(function (x) { return { task: x.task, names: x.names }; }) : [];
+        state.weeklyDuty = wduty;
       }
       if (!state.leaves) state.leaves = [];
       if (state.termStart == null) state.termStart = '';
@@ -925,6 +959,23 @@
     $$('#dayTabs .day-tab').forEach(function (x) { x.classList.toggle('active', x === b); });
     $$('.day-pane').forEach(function (p) { p.classList.toggle('active', p.dataset.daypane === b.dataset.day); });
   });
+  // 一周值日：星期切换
+  var dutyTabs = $('#dutyTabs');
+  if (dutyTabs) dutyTabs.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-dday]'); if (!b) return;
+    $$('#dutyTabs .day-tab').forEach(function (x) { x.classList.toggle('active', x === b); });
+    $$('.duty-pane').forEach(function (p) { p.classList.toggle('active', p.dataset.dutypane === b.dataset.dday); });
+  });
+  // 把当前选中这天的值日复制到周一~周五
+  var copyDutyBtn = $('#copyDutyToAll');
+  if (copyDutyBtn) copyDutyBtn.addEventListener('click', function () {
+    var active = $('#dutyTabs .day-tab.active');
+    var day = active ? active.dataset.dday : '1';
+    var src = $('[data-key="duty' + day + '"]');
+    var text = src ? src.value : '';
+    for (var d = 1; d <= 5; d++) { var el = $('[data-key="duty' + d + '"]'); if (el) el.value = text; }
+    toast('已把' + (active ? active.textContent : '周一') + '的值日复制到周一至周五，记得点保存');
+  });
   // 把当前选中这天的课复制到周一~周五
   var copyBtn = $('#copyScheduleToAll');
   if (copyBtn) copyBtn.addEventListener('click', function () {
@@ -972,6 +1023,26 @@
     state.periods.push({ name: '第' + (state.periods.length + 1) + '节', start: '08:00', end: '08:40' });
     renderPeriods();
   });
+  // 作息时间改动后，把新时间同步到每天课表文本框中对应节次，保证保存后大屏立即生效
+  var periodsBoxForSync = $('#periodsList');
+  if (periodsBoxForSync) {
+    periodsBoxForSync.addEventListener('change', function (e) {
+      if (!e.target.matches('.p-start, .p-end, .p-name')) return;
+      var ps = collectPeriods();
+      for (var d = 1; d <= 7; d++) {
+        var el = $('[data-key="schedule' + d + '"]'); if (!el) continue;
+        var rows = (el.value || '').split('\n');
+        rows = rows.map(function (line, i) {
+          if (!line.trim() || !ps[i]) return line;
+          var parts = line.split('|');
+          parts[1] = ps[i].start; parts[2] = ps[i].end;
+          return parts.join('|');
+        });
+        el.value = rows.join('\n');
+      }
+      toast('作息时间已同步到每周课表，记得点保存');
+    });
+  }
   $('#resetPeriods').addEventListener('click', async function () {
     if (!confirm('恢复默认作息？当前修改会被覆盖（不影响已填课程）。')) return;
     state.periods = (window.DEFAULT_PERIODS || []).map(function (p) { return { name: p.name, start: p.start, end: p.end }; });

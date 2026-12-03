@@ -185,6 +185,21 @@
         { task: '摆放桌椅', names: '李明轩' },
         { task: '关窗断电', names: '王思远、周小满' }
       ],
+      /* 一周值日：键 1~7 表示周一~周日，大屏按当天星期显示对应值日；duty 为兼容旧数据的"当天值日" */
+      weeklyDuty: (function () {
+        var seed = [
+          { task: '扫地', names: '林子安、周以宁' },
+          { task: '擦黑板', names: '沈知远' },
+          { task: '倒垃圾', names: '陈八' },
+          { task: '整理讲台', names: '刘雨桐、黄子涵' },
+          { task: '拖地', names: '赵一鸣、孙悦' },
+          { task: '摆放桌椅', names: '李明轩' },
+          { task: '关窗断电', names: '王思远、周小满' }
+        ];
+        var wd = {};
+        for (var d = 1; d <= 7; d++) wd[d] = d <= 5 ? seed.map(function (x) { return { task: x.task, names: x.names }; }) : [];
+        return wd;
+      })(),
       countdown: { title: '班级读书分享会', date: dateStr(10) },
       announcements: [
         { title: '本周班务提醒', text: '本周末准备语文课本和英语单词本。', accent: '#ffc97a' },

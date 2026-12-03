@@ -17,6 +17,7 @@
   var remoteSession = null;
   var saveTimer = null;
   var SHOUT_SEEN_KEY = 'classScreenLastShout';
+  var SHOUT_FAST_MS = 3000; // 喊话快速探测间隔：教师端喊话后大屏尽快显示，不依赖 20 秒全量轮询
   var lastShoutId = '';
   var shoutTimers = { hide: null, tick: null };
   var state = loadState();
@@ -54,6 +55,13 @@
       var ws = {};
       for (var d = 1; d <= 7; d++) ws[d] = d <= 5 ? seed.slice() : [];
       st.weeklySchedule = ws;
+    }
+    // 一周值日：老数据只有 duty 时，复制到周一~周五；周末留空
+    if (!st.weeklyDuty || !Object.keys(st.weeklyDuty).length) {
+      var seedDuty = (st.duty && st.duty.length) ? st.duty : [];
+      var wduty = {};
+      for (var dd = 1; dd <= 7; dd++) wduty[dd] = dd <= 5 ? seedDuty.map(function (x) { return { task: x.task, names: x.names }; }) : [];
+      st.weeklyDuty = wduty;
     }
     if (!st.leaves) st.leaves = [];
     if (st.termStart == null) st.termStart = '';
@@ -487,7 +495,9 @@
       });
   }
   function renderDuty() {
-    $('#dutyList').innerHTML = state.duty.map(function (d) {
+    var list = state.duty || [];
+    if (state.weeklyDuty && state.weeklyDuty[todayKey()] && state.weeklyDuty[todayKey()].length) list = state.weeklyDuty[todayKey()];
+    $('#dutyList').innerHTML = list.map(function (d) {
       return '<div class="duty-row"><div class="duty-task">' + esc(d.task) + '</div><div class="duty-names">' + esc(d.names) + '</div></div>';
     }).join('');
   }
@@ -1506,6 +1516,22 @@
     showShout(s);
   }
 
+  // 喊话快速通道：display 模式每 3 秒拉一次轻量数据，只比对 shout.id，
+  // 变化就立刻走 showShout（checkShout 内部有 localStorage 去重，不会重复播）。
+  // 这样教师端喊话后大屏不再等 20 秒全量轮询，及时弹窗。
+  var lastFastShoutId = '';
+  async function fastCheckShout() {
+    if (MODE !== 'display' || ui.hwEditing || ui.funEditing) return;
+    try {
+      var row = await CloudAPI.loadBoard();
+      var s = row && row.data && row.data.shout;
+      if (!s || !s.id) return;
+      if (s.id === lastFastShoutId) return;
+      lastFastShoutId = s.id;
+      checkShout(s);
+    } catch (e) { /* 探测失败不影响展示，交给全量轮询兜底 */ }
+  }
+
   async function loadCloud() {
     // 大屏作业/消消乐编辑中：跳过本次轮询，避免整体覆盖正在登记的草稿
     if (ui.hwEditing || ui.funEditing) return;
@@ -1566,7 +1592,7 @@
       await loadCloud();
       // 教师端布局预览只读一次云端：拖拽过程中不能被轮询重绘打断。
       // 大屏轮询 5s→20s：教室机常开时请求量降到 1/4，显著节省云端资源点。
-      if (MODE === 'display') setInterval(loadCloud, POLL_MS);
+      if (MODE === 'display') { setInterval(loadCloud, POLL_MS); setInterval(fastCheckShout, SHOUT_FAST_MS); }
     }
   }
 
