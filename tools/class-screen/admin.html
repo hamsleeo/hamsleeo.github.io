@@ -506,8 +506,28 @@
 
           <div class="subpane" data-spane="duty">
             <div class="card">
-              <h2>今日值日 <small>每行：任务|负责同学（顿号分隔）</small></h2>
-              <textarea data-key="duty" rows="8"></textarea>
+              <h2>一周值日 <small>按星期分别设置，大屏每天自动显示当天值日；每行：任务|负责同学（顿号分隔）</small></h2>
+              <div class="day-tabs" id="dutyTabs">
+                <button type="button" class="day-tab active" data-dday="1">周一</button>
+                <button type="button" class="day-tab" data-dday="2">周二</button>
+                <button type="button" class="day-tab" data-dday="3">周三</button>
+                <button type="button" class="day-tab" data-dday="4">周四</button>
+                <button type="button" class="day-tab" data-dday="5">周五</button>
+                <button type="button" class="day-tab" data-dday="6">周六</button>
+                <button type="button" class="day-tab" data-dday="7">周日</button>
+              </div>
+              <div class="day-panes">
+                <div class="duty-pane active" data-dutypane="1"><textarea data-key="duty1" rows="8" placeholder="每行：任务|负责同学&#10;如：扫地|张三、李四&#10;留空表示当天不安排值日"></textarea></div>
+                <div class="duty-pane" data-dutypane="2"><textarea data-key="duty2" rows="8" placeholder="每行：任务|负责同学"></textarea></div>
+                <div class="duty-pane" data-dutypane="3"><textarea data-key="duty3" rows="8" placeholder="每行：任务|负责同学"></textarea></div>
+                <div class="duty-pane" data-dutypane="4"><textarea data-key="duty4" rows="8" placeholder="每行：任务|负责同学"></textarea></div>
+                <div class="duty-pane" data-dutypane="5"><textarea data-key="duty5" rows="8" placeholder="每行：任务|负责同学"></textarea></div>
+                <div class="duty-pane" data-dutypane="6"><textarea data-key="duty6" rows="8" placeholder="周末一般不安排，留空即可"></textarea></div>
+                <div class="duty-pane" data-dutypane="7"><textarea data-key="duty7" rows="8" placeholder="周末一般不安排，留空即可"></textarea></div>
+              </div>
+              <div class="inline-form" style="margin-top:8px">
+                <button type="button" class="ghost" id="copyDutyToAll">把当前这天的值日复制到周一至周五</button>
+              </div>
               <button class="primary save" data-save>保存并同步到大屏</button>
             </div>
           </div>
