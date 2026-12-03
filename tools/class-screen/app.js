@@ -250,11 +250,12 @@
       panel.style.height = h + '%';
     });
   }
-  /* 板块标题样式：管理端为每个模块设置的标题颜色/字号 */
+  /* 板块样式：管理端为每个模块设置的背景色（空=透明）、标题颜色/字号 */
   function applyModuleStyles() {
     var styles = state.moduleStyles || {};
     $$('.panel').forEach(function (p) {
       var st = styles[p.dataset.module];
+      p.style.background = (st && st.bgColor) ? st.bgColor : 'transparent';
       var h2 = $('h2', p);
       if (!h2) return;
       if (st && st.titleColor) { h2.style.color = st.titleColor; }
