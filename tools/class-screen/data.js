@@ -131,16 +131,16 @@
       termStart: '',
       moduleOrder: ['schedule','current','homework','duty','countdown','overview','fun','groups','models','radar','notice','leave','attention'],
       hiddenModules: [],
-      /* 板块标题样式：每模块可单独设标题颜色(titleColor)与字号(titleSize,px)。
-         空字符串表示沿用主题默认色/默认字号。管理端配置，大屏实时应用。 */
+      /* 板块样式：每模块可单独设标题颜色(titleColor)、字号(titleSize,px)与背景色(bgColor)。
+         空字符串表示沿用主题默认色/默认字号；bgColor 为空表示背景完全透明（默认）。 */
       moduleStyles: {
-        schedule: { titleColor: '', titleSize: 0 }, current: { titleColor: '', titleSize: 0 },
-        homework: { titleColor: '', titleSize: 0 }, duty: { titleColor: '', titleSize: 0 },
-        countdown: { titleColor: '', titleSize: 0 }, overview: { titleColor: '', titleSize: 0 },
-        fun: { titleColor: '', titleSize: 0 }, groups: { titleColor: '', titleSize: 0 },
-        models: { titleColor: '', titleSize: 0 }, radar: { titleColor: '', titleSize: 0 },
-        notice: { titleColor: '', titleSize: 0 }, leave: { titleColor: '', titleSize: 0 },
-        attention: { titleColor: '', titleSize: 0 }
+        schedule: { titleColor: '', titleSize: 0, bgColor: '' }, current: { titleColor: '', titleSize: 0, bgColor: '' },
+        homework: { titleColor: '', titleSize: 0, bgColor: '' }, duty: { titleColor: '', titleSize: 0, bgColor: '' },
+        countdown: { titleColor: '', titleSize: 0, bgColor: '' }, overview: { titleColor: '', titleSize: 0, bgColor: '' },
+        fun: { titleColor: '', titleSize: 0, bgColor: '' }, groups: { titleColor: '', titleSize: 0, bgColor: '' },
+        models: { titleColor: '', titleSize: 0, bgColor: '' }, radar: { titleColor: '', titleSize: 0, bgColor: '' },
+        notice: { titleColor: '', titleSize: 0, bgColor: '' }, leave: { titleColor: '', titleSize: 0, bgColor: '' },
+        attention: { titleColor: '', titleSize: 0, bgColor: '' }
       },
       /* 板块行高（旧版网格遗留，保留兼容）：大屏 4 行网格各行高度(px)。 */
       rowHeights: [124, 252, 272, 228],

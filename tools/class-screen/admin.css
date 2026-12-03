@@ -386,6 +386,9 @@ label input,label select { margin-top:6px; }
 .module-style-fields input { margin:5px 0 0; padding:8px 10px; font-size:13px; }
 .module-style-fields input[type=color] { padding:3px; height:38px; cursor:pointer; }
 .module-style-fields .ms-size { max-width:90px; }
+.module-style-fields.ms-bg-row { margin-top:8px; }
+.module-style-fields .ms-bg-check { flex:none; display:flex; align-items:center; gap:5px; white-space:nowrap; }
+.module-style-fields .ms-bg-check input { width:16px; height:16px; margin:0; accent-color:var(--accent); }
 @media (max-width:640px){ .module-style-list { grid-template-columns:1fr; } }
 
 /* ---------- 可视化布局预览（教师端拖板块 → 保存云端 → 大屏同步） ---------- */

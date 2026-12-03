@@ -635,20 +635,24 @@
     });
   }
 
-  // 板块显示勾选 + 标题颜色/字号
+  // 板块显示勾选 + 标题颜色/字号 + 背景色（默认透明）
   function renderModuleStyles() {
     var box = $('#moduleStyleList');
     if (!box) return;
     state.moduleStyles = state.moduleStyles || {};
     var hidden = state.hiddenModules || [];
     box.innerHTML = MODULES.map(function (m) {
-      var st = state.moduleStyles[m.key] || { titleColor: '', titleSize: 0 };
+      var st = state.moduleStyles[m.key] || { titleColor: '', titleSize: 0, bgColor: '' };
       var shown = hidden.indexOf(m.key) < 0;
       return '<div class="module-style-item" data-ms="' + m.key + '">' +
         '<label class="module-style-head"><input type="checkbox" data-ms-show="' + m.key + '"' + (shown ? ' checked' : '') + '><span>' + esc(m.label) + '</span></label>' +
         '<div class="module-style-fields">' +
           '<label>标题颜色<input type="color" data-ms-color="' + m.key + '" value="' + (st.titleColor || '#ffffff') + '"' + (!st.titleColor ? ' data-empty="1"' : '') + '></label>' +
           '<label>字号px<input class="ms-size" type="number" min="12" max="60" data-ms-size="' + m.key + '" value="' + (st.titleSize || '') + '" placeholder="默认"></label>' +
+        '</div>' +
+        '<div class="module-style-fields ms-bg-row">' +
+          '<label class="ms-bg-check"><input type="checkbox" data-ms-bg-transparent="' + m.key + '"' + (st.bgColor ? '' : ' checked') + '>透明背景</label>' +
+          '<label>背景色<input type="color" data-ms-bg="' + m.key + '" value="' + (st.bgColor || '#ffffff') + '"' + (st.bgColor ? '' : ' data-empty="1"') + '></label>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -660,11 +664,15 @@
       var showEl = $('[data-ms-show="' + m.key + '"]');
       var colorEl = $('[data-ms-color="' + m.key + '"]');
       var sizeEl = $('[data-ms-size="' + m.key + '"]');
+      var bgEl = $('[data-ms-bg="' + m.key + '"]');
+      var tpEl = $('[data-ms-bg-transparent="' + m.key + '"]');
       if (showEl && !showEl.checked) hidden.push(m.key);
       var color = '';
       if (colorEl && !colorEl.getAttribute('data-empty')) color = (colorEl.value || '').trim();
       var size = sizeEl ? (parseInt(sizeEl.value, 10) || 0) : 0;
-      styles[m.key] = { titleColor: color, titleSize: size };
+      var bg = '';
+      if (bgEl && tpEl && !tpEl.checked && !bgEl.getAttribute('data-empty')) bg = (bgEl.value || '').trim();
+      styles[m.key] = { titleColor: color, titleSize: size, bgColor: bg };
     });
     state.hiddenModules = hidden;
     state.moduleStyles = styles;
@@ -824,18 +832,30 @@
     switchManageTab(b.dataset.mtab); renderManageLists();
     if (b.dataset.mtab === 'layout') loadLayoutFrame();
   });
-  // 板块布局：颜色被改动即视为显式指定（清除"留空"标记）；恢复默认标题样式
+  // 板块布局：颜色被改动即视为显式指定（清除"留空"标记）；恢复默认样式
   var styleList = $('#moduleStyleList');
   if (styleList) {
     styleList.addEventListener('input', function (e) {
       if (e.target.matches('[data-ms-color]')) e.target.removeAttribute('data-empty');
+      if (e.target.matches('[data-ms-bg]')) {
+        e.target.removeAttribute('data-empty');
+        var tp = $('[data-ms-bg-transparent="' + e.target.getAttribute('data-ms-bg') + '"]');
+        if (tp) tp.checked = false;
+      }
+    });
+    styleList.addEventListener('change', function (e) {
+      if (!e.target.matches('[data-ms-bg-transparent]')) return;
+      var bg = $('[data-ms-bg="' + e.target.getAttribute('data-ms-bg-transparent') + '"]');
+      if (!bg) return;
+      if (e.target.checked) bg.setAttribute('data-empty', '1');
+      else bg.removeAttribute('data-empty');
     });
   }
   var resetStyles = $('#resetModuleStyles');
   if (resetStyles) resetStyles.addEventListener('click', function () {
-    MODULES.forEach(function (m) { state.moduleStyles[m.key] = { titleColor: '', titleSize: 0 }; });
+    MODULES.forEach(function (m) { state.moduleStyles[m.key] = { titleColor: '', titleSize: 0, bgColor: '' }; });
     renderModuleStyles();
-    toast('标题样式已恢复默认，记得点保存同步大屏');
+    toast('板块样式已恢复默认（透明背景），记得点保存同步大屏');
   });
 
   /* ---------- 可视化布局：教师端拖板块 → 草稿存本机 → 顶版本号写云端 ---------- */
