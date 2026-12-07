@@ -840,7 +840,11 @@ async function handleApi(req, res, urlObj) {
 
   if (p === '/api/users' && method === 'GET') {
     if (!requireAdmin(req, res)) return;
-    const list = db.users.map(u => Object.assign(publicUser(u), { classes: classesOf(u) }));
+    // 软删除（blocked=true）的账号不再出现在后台用户列表；
+    // 它们仍保留在 blocklist 里，可在"已停用"列表查看/恢复。
+    const list = db.users
+      .filter(u => !u.blocked)
+      .map(u => Object.assign(publicUser(u), { classes: classesOf(u) }));
     return sendJson(res, 200, list);
   }
 
