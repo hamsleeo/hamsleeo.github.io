@@ -1308,8 +1308,77 @@
       : (access.role === 'blocked' ? '账号已被移除'
       : (myClasses ? '班主任 · ' + myClasses : '待分配 · 尚未获得班级权限'));
     $('#profileRole').textContent = role;
+    // 运维台入口按角色显示范围（班主任仅本班，管理员全部班级）
+    var os = $('#opsScope'); if (os) os.textContent = access.role === 'admin' ? '全部班级' : '本班设备';
   }
 
+  // 折叠屏 / 横屏模式：手动切换 + 手机横放自动适配
+  function setFold(on, userSet) {
+    var home = $('#iosHome'); if (!home) return;
+    home.classList.toggle('fold', !!on);
+    home.classList.toggle('portrait-lock', !on);
+    var btn = $('#btnFold');
+    if (btn) { btn.classList.toggle('on', !!on); btn.title = on ? '退出折叠屏 / 横屏模式' : '折叠屏 / 横屏模式'; }
+    if (userSet) { try { localStorage.setItem('iosFoldMode', on ? '1' : '0'); } catch (e) {} }
+  }
+  (function () {
+    var saved = null; try { saved = localStorage.getItem('iosFoldMode'); } catch (e) {}
+    var landscape = window.matchMedia && window.matchMedia('(orientation:landscape) and (max-height:520px)').matches;
+    setFold(saved === '1' || (saved === null && landscape), false);
+  })();
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('#btnFold')) return;
+    var on = !$('#iosHome').classList.contains('fold');
+    setFold(on, true);
+  });
+  window.addEventListener('orientationchange', function () {
+    var saved = null; try { saved = localStorage.getItem('iosFoldMode'); } catch (e) {}
+    if (saved !== null) return; // 用户手动设过就尊重手动值
+    var landscape = window.innerWidth > window.innerHeight && window.innerHeight <= 520;
+    setFold(landscape, false);
+  });
+  /* ---------- iPhone 主屏（参照手机端交互，复用现有 goto 路由） ---------- */
+  function iosTick() {
+    var d = new Date();
+    var hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
+    var el = $('#iosSbTime'); if (el) el.textContent = hh + ':' + mm;
+  }
+  iosTick(); setInterval(iosTick, 20000);
+  function showIosHome() {
+    var sel = $('#classSelect');
+    var cn = $('#iosClassName'); if (cn) cn.textContent = sel && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : '—';
+    var w = $('#iosWho'); if (w && access) w.textContent = (access.displayName || '') + ' · ' + (access.role === 'admin' ? '管理员' : '班主任');
+    // 主屏「班级与权限」图标仅在管理员可见，沿用 admin-only 权限类
+    $('#iosHome .admin-only').forEach(function (el) { el.hidden = !(access && access.role === 'admin'); });
+    $('#iosHome').hidden = false;
+  }
+  document.addEventListener('click', function (e) {
+    var back = e.target.closest('#btnIosHome');
+    if (back) { showIosHome(); return; }
+    var app = e.target.closest('#iosHome [data-app-page]');
+    if (app) { $('#iosHome').hidden = true; goto(app.dataset.appPage); return; }
+    var ops = e.target.closest('#iosHome [data-app-ops]');
+    if (ops) { window.open('ops-center.html', '_blank'); return; }
+    var screen = e.target.closest('#iosHome [data-app-screen]');
+    if (screen) { window.open(CloudAPI.boardUrl(), '_blank'); return; }
+  });
+  // 左右滑动 / 圆点翻页
+  (function () {
+    var box = $('#iosPages'); if (!box) return;
+    var pgs = $('#iosPages .iospg'), dots = $('#iosDots i'), idx = 0, x0 = null;
+    function show(n) {
+      idx = Math.max(0, Math.min(pgs.length - 1, n));
+      pgs.forEach(function (p, i) { p.classList.toggle('active', i === idx); });
+      dots.forEach(function (d, i) { d.classList.toggle('on', i === idx); });
+    }
+    box.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    box.addEventListener('touchend', function (e) {
+      if (x0 == null) return;
+      var dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) > 56) show(idx + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+    dots.forEach(function (d, i) { d.addEventListener('click', function () { show(i); }); });
+  })();
   /* ---------- 事件绑定 ---------- */
   $('#sideNav').addEventListener('click', function (e) {
     var b = e.target.closest('[data-page]'); if (!b) return;
@@ -1682,6 +1751,10 @@
   if (noAccessLogout) noAccessLogout.addEventListener('click', function () { $('#logout').click(); });
   $('#openScreen').addEventListener('click', function () { window.open(CloudAPI.boardUrl(), '_blank'); });
   $('#openScreen2').addEventListener('click', function () { window.open(CloudAPI.boardUrl(), '_blank'); });
+  // 直达独立运维台（同一登录态/localStorage token，班主任仅本班，管理员全部）
+  function openOpsCenter() { window.open('ops-center.html', '_blank'); }
+  if ($('#openOps')) $('#openOps').addEventListener('click', openOpsCenter);
+  if ($('#openOps2')) $('#openOps2').addEventListener('click', openOpsCenter);
   // E9：手机端录入入口（同一站点下的 mobile.html，手机浏览器打开即可扫码/输地址访问）
   if ($('#openMobile')) $('#openMobile').addEventListener('click', function () {
     window.open('mobile.html', '_blank');
@@ -2289,6 +2362,7 @@
       if (!$('#noAccess').hidden || !$('#blockedView').hidden) return;
       await load();
       goto('home');
+      showIosHome();
     } catch (e) { sync('权限读取失败：' + e.message); toast('权限读取失败：' + e.message); }
   }
 

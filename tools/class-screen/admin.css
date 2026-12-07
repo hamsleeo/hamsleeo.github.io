@@ -101,10 +101,17 @@ textarea { resize:vertical; line-height:1.6; }
 
 /* ---------- 布局与导航 ---------- */
 .layout { max-width:1240px; margin:0 auto; padding:20px; display:flex; gap:20px; align-items:flex-start; }
-.side { position:sticky; top:76px; flex:0 0 190px; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:10px; box-shadow:var(--shadow); }
-.side-item { display:flex; align-items:center; gap:10px; width:100%; border:0; background:transparent; color:var(--sub); padding:11px 13px; border-radius:11px; text-align:left; font-size:14px; }
+.side { position:sticky; top:76px; flex:0 0 202px; background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:14px 10px 10px; box-shadow:var(--shadow); }
+/* 分组侧栏（参考冬青 OS 后台：分组标题 + 浅色卡片菜单） */
+.side-brand { display:flex; align-items:center; gap:10px; padding:2px 10px 14px; margin-bottom:4px; border-bottom:1px solid var(--line); }
+.sb-logo { width:34px; height:34px; flex:none; border-radius:10px; display:grid; place-items:center; background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:#fff; font-weight:800; font-size:17px; box-shadow:0 5px 14px rgba(63,141,255,.24); }
+.sb-name { font-size:13px; font-weight:800; color:var(--ink); line-height:1.25; }
+.sb-name small { display:block; font-size:9px; letter-spacing:1.4px; color:var(--sub); font-weight:600; margin-top:2px; }
+.side-group { font-size:10px; letter-spacing:1.6px; color:#9aa7bd; font-weight:700; padding:13px 13px 5px; }
+.side-group:first-of-type { padding-top:6px; }
+.side-item { display:flex; align-items:center; gap:10px; width:100%; border:0; background:transparent; color:var(--sub); padding:10px 13px; border-radius:11px; text-align:left; font-size:13.5px; }
 .side-item .si { width:22px; text-align:center; font-size:16px; }
-.side-item:hover { background:#f5f8ff; }
+.side-item:hover { background:#f4f8ff; color:var(--ink); }
 .side-item.active { background:var(--accent-soft); color:var(--accent); font-weight:700; }
 .side-foot { margin:10px 6px 4px; padding-top:12px; border-top:1px dashed var(--line); font-size:10px; color:var(--sub); text-align:center; }
 .content { flex:1; min-width:0; }
@@ -328,7 +335,8 @@ label input,label select { margin-top:6px; }
   .layout { display:block; padding:14px; }
   .side { position:static; display:flex; overflow-x:auto; gap:4px; padding:6px; margin-bottom:14px; border-radius:12px; }
   .side-item { width:auto; white-space:nowrap; padding:9px 12px; }
-  .side-foot { display:none; }
+  .side-brand,.side-group,.side-foot { display:none; }
+  .side { align-items:center; }
   .quick-grid { grid-template-columns:repeat(4,1fr); }
   .opt-grid { grid-template-columns:repeat(2,1fr); }
   .hero-stats { grid-template-columns:repeat(2,1fr); }
@@ -423,3 +431,101 @@ label input,label select { margin-top:6px; }
 .file-label { display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
 .file-label input[type=file] { display:none; }
 @media (max-width:640px){ .bg-gallery { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+/* ===== iPhone 主屏风格（后台入口，参照手机端） ===== */
+.ios-home{min-height:calc(100vh - 60px);position:relative;overflow:hidden;color:#fff;
+  background:radial-gradient(130% 90% at 15% 0%,#4a6fa8 0%,transparent 58%),radial-gradient(120% 90% at 85% 100%,#2e7d70 0%,transparent 58%),linear-gradient(165deg,#1d2c4b,#101a30)}
+.ios-home[hidden]{display:none}
+.ios-home::before{content:"";position:absolute;inset:0;opacity:.09;pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.5) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.5) 1px,transparent 1px);background-size:64px 64px}
+.ios-statusbar{height:30px;padding:8px 22px 0;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;position:relative;z-index:2}
+.ios-sb-right{display:flex;gap:5px;align-items:center;font-size:11px}
+.ios-bat{width:22px;height:11px;border:1px solid rgba(255,255,255,.8);border-radius:3px;position:relative;padding:1px}
+.ios-bat::after{content:"";position:absolute;right:-3px;top:3px;width:2px;height:5px;background:rgba(255,255,255,.8);border-radius:0 2px 2px 0}
+.ios-bat i{display:block;height:100%;width:72%;background:#fff;border-radius:1px}
+.ios-head{padding:6px 22px 0;position:relative;z-index:2}
+.ios-head h1{font-size:27px;font-weight:700;margin:0;letter-spacing:.5px}
+.ios-head p{margin:2px 0 0;font-size:12px;opacity:.8}
+.ios-class-strip{margin:14px 18px 0;padding:12px 14px;border-radius:17px;position:relative;z-index:2;
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.20);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.ios-class-strip label{display:block;font-size:10px;letter-spacing:1px;opacity:.72;margin-bottom:5px}
+.ios-class-strip b{font-size:15px}
+.ios-who{display:block;font-size:11px;opacity:.82;margin:7px 2px 0}
+.iospages{position:relative;z-index:2;padding:18px 12px 116px;min-height:calc(100vh - 150px)}
+.iospg{display:none;grid-template-columns:repeat(4,1fr);gap:18px 10px}
+.iospg.active{display:grid}
+.iosapp{display:flex;flex-direction:column;align-items:center;gap:7px;border:0;background:none;color:#fff;cursor:pointer;padding:0;font-family:inherit}
+.iosapp .ic{width:60px;height:60px;border-radius:15px;display:grid;place-items:center;font-size:29px;color:#fff;
+  box-shadow:0 8px 22px rgba(0,0,0,.26),inset 0 1px rgba(255,255,255,.34);border:1px solid rgba(255,255,255,.24)}
+.iosapp .nm{font-size:11.5px;text-shadow:0 1px 4px rgba(0,0,0,.5);white-space:nowrap}
+.iosapp:active .ic{transform:scale(.93)}
+.iosapp.g1 .ic{background:linear-gradient(145deg,#ffb457,#f4761f)}
+.iosapp.g2 .ic{background:linear-gradient(145deg,#5fd68a,#1ea64c)}
+.iosapp.g3 .ic{background:linear-gradient(145deg,#5eb8ff,#2b6fe0)}
+.iosapp.g4 .ic{background:linear-gradient(145deg,#b98cff,#7c3aed)}
+.iosapp.g5 .ic{background:linear-gradient(145deg,#ffd166,#ef9c18)}
+.iosapp.g6 .ic{background:linear-gradient(145deg,#5eead4,#0d9488)}
+.iosapp.g7 .ic{background:linear-gradient(145deg,#aab3c2,#64748b)}
+.iosdots{position:absolute;left:0;right:0;bottom:96px;display:flex;justify-content:center;gap:7px;z-index:3}
+.iosdots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.42)}
+.iosdots i.on{background:#fff}
+.iosdock{position:fixed;left:12px;right:12px;bottom:14px;z-index:5;display:flex;justify-content:space-around;align-items:center;
+  padding:10px 8px;border-radius:24px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);
+  backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);box-shadow:0 12px 34px rgba(0,0,0,.28)}
+.iosdock .iosapp .ic{width:50px;height:50px;font-size:24px;border-radius:13px}
+.iosdock .iosapp .nm{display:none}
+@media(max-width:360px){.iosapp .ic{width:54px;height:54px;font-size:26px}.iosapp .nm{font-size:10.5px}}
+
+/* ===== 折叠屏 / 横屏模式（手机横放自动适配） ===== */
+.ios-head{position:relative}
+.ios-fold-btn{position:absolute;right:18px;top:2px;z-index:4;border:1px solid rgba(255,255,255,.30);border-radius:11px;
+  padding:7px 11px;background:rgba(255,255,255,.14);color:#fff;font-size:12px;font-weight:700;cursor:pointer;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.ios-fold-btn:hover{background:rgba(255,255,255,.24)}
+.ios-fold-btn.on{background:rgba(94,234,212,.30);border-color:rgba(94,234,212,.65);color:#d7fff7}
+/* 横屏：图标 6 列、缩小间距、Dock 收窄，避免竖屏网格在矮屏溢出 */
+.ios-home.fold .iospg{grid-template-columns:repeat(6,1fr);gap:12px 8px}
+.ios-home.fold .iosapp .ic{width:48px;height:48px;font-size:22px;border-radius:12px}
+.ios-home.fold .iosapp .nm{font-size:10px}
+.ios-home.fold .iospages{padding:10px 12px 92px}
+.ios-home.fold .ios-head h1{font-size:21px}
+.ios-home.fold .ios-head p{font-size:11px}
+.ios-home.fold .ios-class-strip{margin-top:9px;padding:9px 12px}
+.ios-home.fold .iosdock{left:50%;right:auto;transform:translateX(-50%);width:min(560px,92vw);bottom:10px}
+.ios-home.fold .iosdots{bottom:82px}
+/* 手机真实横屏（landscape 且高度较矮）：自动套用折叠布局，无需手动点 */
+@media (orientation:landscape) and (max-height:520px){
+  .ios-home:not(.portrait-lock) .iospg{grid-template-columns:repeat(6,1fr);gap:10px 8px}
+  .ios-home:not(.portrait-lock) .iosapp .ic{width:44px;height:44px;font-size:20px;border-radius:12px}
+  .ios-home:not(.portrait-lock) .iosapp .nm{font-size:10px}
+  .ios-home:not(.portrait-lock) .iospages{padding:8px 12px 86px}
+  .ios-home:not(.portrait-lock) .ios-head h1{font-size:20px}
+  .ios-home:not(.portrait-lock) .ios-head p{font-size:10px}
+  .ios-home:not(.portrait-lock) .ios-class-strip{margin-top:8px;padding:8px 12px}
+  .ios-home:not(.portrait-lock) .iosdock{left:50%;right:auto;transform:translateX(-50%);width:min(560px,92vw);bottom:8px}
+  .ios-home:not(.portrait-lock) .iosdots{bottom:78px}
+}
+
+/* ===== 后台导航 iOS 设置风格（彩图标 + 分组卡片 + 右箭头，路由/权限不变） ===== */
+.side { background:linear-gradient(180deg,#f7f9fc,#eef2f8); border:1px solid #dfe6f0; padding:12px 10px; }
+.side-brand { padding:2px 8px 12px; margin-bottom:2px; border-bottom:1px solid #dde5f0; }
+.side-group { font-size:10px; letter-spacing:1.4px; color:#93a0b4; font-weight:700; padding:12px 12px 5px; text-transform:uppercase; }
+.side-group:first-of-type { padding-top:4px; }
+.side-item { position:relative; background:#fff; border:1px solid #e6ecf5; border-radius:12px; margin-bottom:6px; padding:9px 30px 9px 10px;
+  color:#31415a; font-weight:600; box-shadow:0 2px 8px rgba(30,60,100,.05); }
+.side-item .si { width:28px; height:28px; flex:none; border-radius:8px; display:grid; place-items:center; font-size:15px; color:#fff;
+  box-shadow:inset 0 1px rgba(255,255,255,.35); }
+.side-item::after { content:"›"; position:absolute; right:12px; top:50%; transform:translateY(-50%); color:#b9c4d4; font-size:19px; font-weight:400; }
+.side-item:hover { background:#f8fbff; color:#1f6fe5; border-color:#cfe0ff; }
+.side-item.active { background:linear-gradient(135deg,#eaf3ff,#dceaff); color:#1f6fe5; border-color:#bcd6ff; font-weight:800; }
+.side-item.active::after { color:#1f6fe5; }
+.side-item[data-page="home"] .si,#openOps .si { background:linear-gradient(145deg,#ffb457,#f4761f); }
+.side-item[data-page="stats"] .si { background:linear-gradient(145deg,#b98cff,#7c3aed); }
+.side-item[data-page="shout"] .si { background:linear-gradient(145deg,#5fd68a,#1ea64c); }
+.side-item[data-page="review"] .si { background:linear-gradient(145deg,#5eb8ff,#2b6fe0); }
+.side-item[data-page="tools"] .si { background:linear-gradient(145deg,#ffd166,#ef9c18); }
+.side-item[data-page="files"] .si { background:linear-gradient(145deg,#5eead4,#0d9488); }
+.side-item[data-page="manage"] .si { background:linear-gradient(145deg,#7aa2ff,#3f5fd8); }
+.side-item[data-page="access"] .si { background:linear-gradient(145deg,#ff9eb5,#d9466f); }
+.side-item[data-page="me"] .si { background:linear-gradient(145deg,#aab3c2,#64748b); }
+.side-foot { color:#93a0b4; }

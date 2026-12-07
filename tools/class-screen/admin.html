@@ -95,11 +95,47 @@
           <button class="entry-btn" id="btnAddDesktop" data-install="pc" title="添加到电脑桌面">💻 <span class="etxt">电脑桌面</span></button>
           <button class="entry-btn" data-install="mobile" title="添加到手机桌面">📱 <span class="etxt">手机桌面</span></button>
           <button class="sync-screen-btn" id="btnSyncScreen" title="把当前设置立即同步到大屏">⟳ <span>同步到大屏</span></button>
+          <button class="icon-btn" id="btnIosHome" title="返回主屏">⌂ <span class="etxt">主屏</span></button>
           <button class="icon-btn" id="openScreen" title="查看大屏" aria-label="查看大屏">↗</button>
         </div>
       </div>
     </header>
 
+  <!-- ===== iPhone 风格主屏（参照手机端，后台入口） ===== -->
+  <section class="ios-home" id="iosHome" hidden>
+    <div class="ios-statusbar"><span id="iosSbTime">9:41</span><span class="ios-sb-right">●●● ︿ <span class="ios-bat"><i></i></span></span></div>
+    <div class="ios-head">
+      <button class="ios-fold-btn" id="btnFold" title="折叠屏 / 横屏模式">⤢ <span>折叠屏</span></button>
+      <h1>班级管理中心</h1><p>点按图标进入 · 左右滑动翻页</p>
+    </div>
+    <div class="ios-class-strip"><label>当前班级</label><b id="iosClassName">—</b><span class="ios-who" id="iosWho"></span></div>
+    <div class="iospages" id="iosPages">
+      <div class="iospg active">
+        <button class="iosapp g1" data-app-page="home"><span class="ic">⌂</span><span class="nm">工作台</span></button>
+        <button class="iosapp g2" data-app-page="shout"><span class="ic">◉</span><span class="nm">教室喊话</span></button>
+        <button class="iosapp g3" data-app-page="review"><span class="ic">✎</span><span class="nm">行为点评</span></button>
+        <button class="iosapp g4" data-app-page="stats"><span class="ic">▤</span><span class="nm">积分统计</span></button>
+        <button class="iosapp g5" data-app-page="tools"><span class="ic">⚙</span><span class="nm">教学工具</span></button>
+        <button class="iosapp g6" data-app-page="files"><span class="ic">📁</span><span class="nm">文件传输</span></button>
+        <button class="iosapp g7" data-app-page="manage"><span class="ic">▦</span><span class="nm">班级管理</span></button>
+        <button class="iosapp g2" data-app-ops="1"><span class="ic">⚡</span><span class="nm">运维台</span></button>
+      </div>
+      <div class="iospg">
+        <button class="iosapp g4 admin-only" data-app-page="access"><span class="ic">♙</span><span class="nm">班级与权限</span></button>
+        <button class="iosapp g6" data-app-page="me"><span class="ic">☺</span><span class="nm">我的</span></button>
+        <button class="iosapp g7" data-install="pc"><span class="ic">💻</span><span class="nm">电脑桌面</span></button>
+        <button class="iosapp g5" data-install="mobile"><span class="ic">📱</span><span class="nm">手机桌面</span></button>
+        <button class="iosapp g3" data-app-screen="1"><span class="ic">↗</span><span class="nm">查看大屏</span></button>
+      </div>
+    </div>
+    <div class="iosdots" id="iosDots"><i class="on"></i><i></i></div>
+    <div class="iosdock">
+      <button class="iosapp g1" data-app-page="home"><span class="ic">⌂</span></button>
+      <button class="iosapp g2" data-app-page="review"><span class="ic">✎</span></button>
+      <button class="iosapp g7" data-app-page="manage"><span class="ic">▦</span></button>
+      <button class="iosapp g5" data-app-page="me"><span class="ic">☺</span></button>
+    </div>
+  </section>
     <div class="notice" id="noAccess" hidden>
       <div class="notice-icon">◷</div>
       <h2>你的账号待分配</h2>
@@ -116,14 +152,21 @@
     <main class="layout" id="mainContent">
       <!-- 侧边导航 -->
       <aside class="side" id="sideNav">
+        <div class="side-brand"><span class="sb-logo">班</span><span class="sb-name">班级管理中心<small>CLASS BOARD</small></span></div>
+        <div class="side-group">概览</div>
         <button class="side-item active" data-page="home"><span class="si">⌂</span>工作台</button>
+        <button class="side-item" data-page="stats"><span class="si">▤</span>积分统计</button>
+        <div class="side-group">教学</div>
         <button class="side-item" data-page="shout"><span class="si">◉</span>教室喊话</button>
         <button class="side-item" data-page="review"><span class="si">✎</span>行为点评</button>
-        <button class="side-item" data-page="stats"><span class="si">▤</span>积分统计</button>
         <button class="side-item" data-page="tools"><span class="si">⚙</span>教学工具</button>
         <button class="side-item" data-page="files"><span class="si">📁</span>文件传输</button>
+        <div class="side-group">班级</div>
         <button class="side-item" data-page="manage"><span class="si">▦</span>班级管理</button>
         <button class="side-item admin-only" data-page="access" hidden><span class="si">♙</span>班级与权限</button>
+        <div class="side-group">系统</div>
+        <button class="side-item" id="openOps"><span class="si">⚡</span>运维台</button>
+        <div class="side-group">账户</div>
         <button class="side-item" data-page="me"><span class="si">☺</span>我的</button>
         <div class="side-foot">免费版 · 无收费功能</div>
       </aside>
@@ -684,6 +727,7 @@
             <button class="menu-item" id="changePwd"><span>🔑 修改密码</span><em>›</em></button>
             <button class="menu-item" id="openScreen2"><span>↗ 查看班级大屏</span><em>›</em></button>
             <button class="menu-item" id="openMobile"><span>📱 手机端录入（作业 / 值日）</span><em>›</em></button>
+            <button class="menu-item" id="openOps2"><span>⚡ 运维台（<span id="opsScope">本班设备</span>）</span><em>›</em></button>
             <button class="menu-item admin-only" data-goto="access" hidden><span>♙ 班级与权限</span><em>›</em></button>
             <button class="menu-item danger" id="logout"><span>⊗ 退出登录</span><em>›</em></button>
           </div>
