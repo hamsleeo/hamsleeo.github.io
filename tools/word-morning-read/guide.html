@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>初中英语闯关跟读 · 使用说明</title>
+<style>
+:root{
+  --bg:#e9e9ee;--panel:#f7f7fa;--card:#ffffff;--ink:#1d1d1f;--sub:#6e6e73;
+  --line:rgba(0,0,0,.09);--blue:#0071e3;--blue2:#0a84ff;--green:#34c759;
+  --orange:#ff9f0a;--red:#ff453a;--purple:#af52de;--shadow:0 8px 30px rgba(0,0,0,.08);
+  --code:#f2f2f7;
+}
+html.dark{
+  --bg:#121214;--panel:#1c1c1e;--card:#242426;--ink:#f5f5f7;--sub:#98989f;
+  --line:rgba(255,255,255,.1);--blue:#0a84ff;--blue2:#409cff;--green:#30d158;
+  --orange:#ff9f0a;--red:#ff453a;--purple:#bf5af2;--shadow:0 8px 30px rgba(0,0,0,.5);
+  --code:#2c2c2e;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.75;font-size:15px;-webkit-font-smoothing:antialiased}
+a{color:var(--blue2);text-decoration:none}
+
+/* 顶部 macOS 菜单栏 */
+.menubar{position:sticky;top:0;z-index:50;height:34px;background:rgba(250,250,252,.82);
+  backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:1px solid var(--line);display:flex;align-items:center;gap:18px;padding:0 16px;font-size:12.5px}
+html.dark .menubar{background:rgba(28,28,30,.82)}
+.menubar b{font-weight:650}
+.menubar .sp{flex:1}
+.menubar .theme{cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);
+  border-radius:7px;padding:3px 10px;font-size:12px}
+
+/* 封面 */
+.hero{max-width:1080px;margin:0 auto;padding:54px 24px 30px;text-align:center}
+.hero .badge{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.5px;
+  color:var(--blue2);background:rgba(10,132,255,.1);border:1px solid rgba(10,132,255,.25);
+  padding:5px 14px;border-radius:100px;margin-bottom:18px}
+.hero h1{font-size:clamp(30px,5vw,50px);font-weight:800;letter-spacing:-1px;line-height:1.2}
+.hero h1 .em{background:linear-gradient(135deg,#0a84ff,#bf5af2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--sub);font-size:17px;margin-top:14px;max-width:720px;margin-left:auto;margin-right:auto}
+.hero .stats{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:26px}
+.hero .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 20px;min-width:110px;box-shadow:var(--shadow)}
+.hero .stat b{display:block;font-size:22px;font-weight:800;color:var(--ink)}
+.hero .stat span{font-size:12px;color:var(--sub)}
+.hero .note{margin-top:26px;background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:14px 20px;display:inline-flex;align-items:center;gap:10px;color:var(--sub);font-size:13.5px;box-shadow:var(--shadow)}
+.hero .note b{color:var(--green)}
+
+/* 布局 */
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px 80px;display:grid;grid-template-columns:230px 1fr;gap:36px;align-items:start}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}}
+
+/* 目录 */
+.toc{position:sticky;top:52px;background:var(--card);border:1px solid var(--line);border-radius:16px;
+  padding:16px 12px;box-shadow:var(--shadow);max-height:calc(100vh - 72px);overflow:auto}
+@media(max-width:860px){.toc{position:static;max-height:none;margin-bottom:8px}}
+.toc h4{font-size:11px;letter-spacing:1px;color:var(--sub);text-transform:uppercase;padding:6px 10px 8px}
+.toc a{display:block;padding:6px 10px;border-radius:8px;color:var(--ink);font-size:13.5px;transition:.15s}
+.toc a:hover{background:rgba(10,132,255,.1);color:var(--blue2)}
+.toc a .n{color:var(--sub);font-variant-numeric:tabular-nums;margin-right:8px;font-size:12px}
+
+/* 内容 */
+.content{min-width:0}
+section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 28px;margin-bottom:20px;box-shadow:var(--shadow)}
+section h2{font-size:23px;font-weight:780;letter-spacing:-.4px;margin-bottom:6px;display:flex;align-items:center;gap:10px}
+section h2 .ic{font-size:24px}
+section .lead{color:var(--sub);font-size:14.5px;margin-bottom:18px}
+section h3{font-size:17px;font-weight:720;margin:22px 0 8px;padding-left:11px;border-left:3px solid var(--blue2)}
+p{margin:9px 0}
+ul,ol{margin:9px 0 9px 22px}
+li{margin:5px 0}
+b,strong{font-weight:700}
+code{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;background:var(--code);
+  border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-size:13px;color:var(--purple)}
+
+/* 步骤 */
+.steps{counter-reset:st;margin:14px 0}
+.step{position:relative;padding:12px 14px 12px 52px;background:var(--panel);border:1px solid var(--line);
+  border-radius:12px;margin:9px 0}
+.step:before{counter-increment:st;content:counter(st);position:absolute;left:13px;top:12px;
+  width:27px;height:27px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;
+  font-size:13px;display:grid;place-items:center}
+.step b{color:var(--ink)}
+
+/* 卡片网格 */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:14px 0}
+.fcard{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px 16px}
+.fcard .t{font-weight:720;font-size:15px;margin-bottom:5px;display:flex;align-items:center;gap:7px}
+.fcard .t .d{width:9px;height:9px;border-radius:50%;flex:none}
+.fcard p{font-size:13.3px;color:var(--sub);margin:0}
+
+/* 提示框 */
+.tip{border-radius:12px;padding:13px 16px;margin:14px 0;font-size:13.8px;border:1px solid;display:flex;gap:10px;line-height:1.6}
+.tip .i{flex:none;font-size:16px}
+.tip.blue{background:rgba(10,132,255,.08);border-color:rgba(10,132,255,.25);color:var(--ink)}
+.tip.green{background:rgba(48,209,88,.08);border-color:rgba(48,209,88,.25);color:var(--ink)}
+.tip.orange{background:rgba(255,159,10,.09);border-color:rgba(255,159,10,.3);color:var(--ink)}
+.tip.red{background:rgba(255,69,58,.07);border-color:rgba(255,69,58,.25);color:var(--ink)}
+
+/* 表格 */
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--panel);font-weight:700;font-size:13px}
+td code{font-size:12px}
+
+/* 快捷键 */
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:12px 0}
+.key{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13.5px}
+kbd{font-family:inherit;background:var(--card);border:1px solid var(--line);border-bottom-width:2px;
+  border-radius:6px;padding:2px 9px;font-size:12px;font-weight:700;min-width:26px;text-align:center}
+
+/* FAQ */
+details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0;margin:9px 0;overflow:hidden}
+details summary{cursor:pointer;padding:13px 16px;font-weight:650;font-size:14.5px;list-style:none;display:flex;align-items:center;gap:9px}
+details summary::-webkit-details-marker{display:none}
+details summary:before{content:"▸";color:var(--blue2);transition:.2s}
+details[open] summary:before{transform:rotate(90deg)}
+details .body{padding:0 16px 14px;color:var(--sub);font-size:13.8px;border-top:1px solid var(--line);padding-top:10px}
+
+/* 页脚 */
+.foot{max-width:1080px;margin:0 auto;padding:0 24px 50px;text-align:center;color:var(--sub);font-size:12.5px}
+.foot .print{cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);
+  border-radius:10px;padding:9px 20px;font-size:13.5px;font-weight:650;margin-bottom:14px}
+
+@media print{
+  .menubar,.toc,.foot .print,.theme{display:none!important}
+  .wrap{display:block;max-width:none;padding:0}
+  section{break-inside:avoid;box-shadow:none;border:1px solid #ccc;page-break-inside:avoid}
+  .hero{padding-top:10px}
+  body{background:#fff;color:#111}
+}
+</style>
+</head>
+<body>
+
+<div class="menubar">
+  <span>⌘</span><b>使用说明</b><span>概览</span><span>功能</span><span>FAQ</span>
+  <span class="sp"></span>
+  <button class="theme" id="themeBtn">🌙 深色</button>
+</div>
+
+<div class="hero">
+  <div class="badge">离线单文件 · 双击即用</div>
+  <h1>初中英语<span class="em">闯关跟读</span> · 使用说明</h1>
+  <p>一份专为英语老师与学生设计的早读工具。内置人教版七～九年级词库与微软在线发音，全部音源已内嵌，无需联网、无需安装，一个 HTML 文件即可在任意电脑上使用。</p>
+  <div class="stats">
+    <div class="stat"><b>96</b><span>个单元</span></div>
+    <div class="stat"><b>4177</b><span>词条</span></div>
+    <div class="stat"><b>2961</b><span>唯一词</span></div>
+    <div class="stat"><b>105</b><span>词根规则</span></div>
+    <div class="stat"><b>≈15MB</b><span>单文件大小</span></div>
+  </div>
+  <div class="note">✅ <span>所有数据只保存在<b>本机浏览器</b>，不上传、不联网。发给别人时，把 <b>HTML 文件和本说明</b>一起发送即可。</span></div>
+</div>
+
+<div class="wrap">
+
+  <nav class="toc">
+    <h4>目录</h4>
+    <a href="#start"><span class="n">00</span>快速开始</a>
+    <a href="#ui"><span class="n">01</span>认识界面</a>
+    <a href="#word"><span class="n">02</span>单词闯关跟读</a>
+    <a href="#read"><span class="n">03</span>全自动早读</a>
+    <a href="#quick"><span class="n">04</span>一键开读</a>
+    <a href="#tdict"><span class="n">05</span>老师报听写</a>
+    <a href="#dict"><span class="n">06</span>自动听写 / 连续跟读</a>
+    <a href="#roots"><span class="n">07</span>词根记忆</a>
+    <a href="#import"><span class="n">08</span>导入自己的词表</a>
+    <a href="#data"><span class="n">09</span>统计 / 台账 / 备份</a>
+    <a href="#theme"><span class="n">10</span>深色模式与布局版本</a>
+    <a href="#keys"><span class="n">11</span>快捷键速查</a>
+    <a href="#faq"><span class="n">12</span>常见问题 FAQ</a>
+  </nav>
+
+  <main class="content">
+
+    <section id="start">
+      <h2><span class="ic">🚀</span>快速开始</h2>
+      <p class="lead">三步即可上手，无需任何安装或联网。</p>
+      <div class="steps">
+        <div class="step"><b>打开工具</b>：下载 <code>初中英语闯关跟读_离线版.html</code>，用浏览器（推荐 Edge / Chrome）双击打开。</div>
+        <div class="step"><b>选单元</b>：首页点年级标签 → 点单元卡片，进入学习页。</div>
+        <div class="step"><b>听与读</b>：点「🔊 听发音」听单词 → 点「👀 显示释义」看意思 → 点「✓ 我读对了」标记掌握。想全班早读，直接点顶部「🚀 全自动早读」。</div>
+      </div>
+      <div class="tip green"><span class="i">💡</span><div>只想最快开读？在首页点「🚀 一键开读」，确认卡会列出将读的单元与设置，点「立即开读」即可。</div></div>
+    </section>
+
+    <section id="ui">
+      <h2><span class="ic">🖥️</span>认识界面</h2>
+      <p class="lead">界面为 macOS 苹果风格，分为「首页」与「学习页」两大页面。</p>
+      <h3>首页</h3>
+      <ul>
+        <li><b>顶部工具栏</b>：一键开读、词根记忆、导入词表。</li>
+        <li><b>统计卡</b>：掌握单词数 / 笔记批注数 / 单元星数。</li>
+        <li><b>年级标签 + 单元网格</b>：选择要学习的单元，点击进入。</li>
+        <li><b>🔥 难词榜</b>：按听写错误次数排序，点词可直接进入对应单元反复练。</li>
+      </ul>
+      <h3>学习页</h3>
+      <ul>
+        <li><b>顶部模式按钮</b>：连续跟读 / 全自动早读 / 自动听写 / 老师报听写。</li>
+        <li><b>单词卡</b>：大号英文单词、音标、例句、词根提示、分音节，下方是操作按钮。</li>
+        <li><b>右上角</b>：笔记 / 批注工具栏，可给每个单词做笔记、标注颜色、收藏。</li>
+      </ul>
+      <div class="tip blue"><span class="i">🔒</span><div>顶部菜单右上角可切换<b>深色模式</b>，晚自习、投影环境更护眼。</div></div>
+    </section>
+
+    <section id="word">
+      <h2><span class="ic">📖</span>单词闯关跟读</h2>
+      <p class="lead">核心学习流程：<b>先听音，再释义</b>——听到发音后才显示中文，训练"听音辨义"。</p>
+      <div class="grid">
+        <div class="fcard"><div class="t"><span class="d" style="background:var(--blue)"></span>🔊 听发音</div><p>内嵌微软 Azure 在线发音（en-US），可切换 0.75× / 1× / 1.25× 语速。</p></div>
+        <div class="fcard"><div class="t"><span class="d" style="background:var(--green)"></span>👀 显示释义</div><p>先听后看，点击才展开中文释义与例句。</p></div>
+        <div class="fcard"><div class="t"><span class="d" style="background:var(--purple)"></span>🔤 分音节慢读</div><p>按"元音核 + 辅音丛"规则拆分音节，逐段慢读（如 Feb·ru·ar·y）。</p></div>
+        <div class="fcard"><div class="t"><span class="d" style="background:var(--orange)"></span>🎤 录音跟读</div><p>调用麦克风录音，学生跟读后回放对比。</p></div>
+        <div class="fcard"><div class="t"><span class="d" style="background:var(--red)"></span>✓ 我读对了</div><p>标记掌握；再次点击可取消。统计进入首页"掌握单词"。</p></div>
+        <div class="fcard"><div class="t"><span class="d" style="background:var(--blue2)"></span>📝 笔记批注</div><p>右上角工具栏：文字笔记、颜色标注、收藏单词。</p></div>
+      </div>
+      <div class="tip orange"><span class="i">✏️</span><div>分音节不准时，可在音节区手动校准；校准结果会保存到本机，下次自动套用。</div></div>
+    </section>
+
+    <section id="read">
+      <h2><span class="ic">🚀</span>全自动早读</h2>
+      <p class="lead">老师一键启动的"AI 全自动早读"，全程无需手动操作。</p>
+      <h3>标准流程</h3>
+      <div class="steps">
+        <div class="step"><b>3 秒倒计时</b>：给学生准备时间，屏幕中央显示 3 → 2 → 1 → GO。</div>
+        <div class="step"><b>每词领读 1 次</b>：英文长显，老师标准发音，中文释义大字全程显示。</div>
+        <div class="step"><b>学生跟读 3 次</b>：单词随节拍闪现，闪现与鼓点同步，节奏感强。</div>
+        <div class="step"><b>循环 / 结束</b>：可选"整组循环"或"播放一遍后结束"，结束自动记入台账。</div>
+      </div>
+      <h3>老师可做的控制</h3>
+      <ul>
+        <li><b>暂停 / 继续 / 停止</b>：随时掌控节奏；<b>全屏</b>按钮适合投屏。</li>
+        <li><b>早读范围</b>：本单元全部 / 只看未掌握 / 只看收藏 / 只看错题本。</li>
+        <li><b>词间停顿、领读语速、播放方式</b>均可调。</li>
+      </ul>
+      <h3>伴奏与节拍</h3>
+      <ul>
+        <li><b>预设喊麦伴奏</b>：经典 / 动感 / 慢速 / 拍手 / 燃爆 / 快嘴 / 战鼓 / 电音，共 8 种，选中即可试听、开读。</li>
+        <li><b>本地 BGM 上传</b>：上传自己的音乐 → 点「🎵 分析节拍」自动识别 BPM → 预听 24 秒 → 可靠时自动启用音乐同步；也可手动校准 BPM。</li>
+        <li><b>合成鼓点</b>：无伴奏时自动合成鼓点，跟读闪现与鼓点协同。</li>
+      </ul>
+      <div class="tip blue"><span class="i">💾</span><div>所有参数（范围、语速、伴奏、班级等）自动记忆，下次打开直接沿用。</div></div>
+    </section>
+
+    <section id="quick">
+      <h2><span class="ic">⚡</span>一键开读</h2>
+      <p class="lead">首页顶部的快捷入口，避免"不知道点了会读什么"。</p>
+      <div class="steps">
+        <div class="step">点首页「🚀 一键开读」，先弹出<b>开读确认卡</b>，不会立刻开读。</div>
+        <div class="step">确认卡清楚列出：<b>开读单元 / 单词数量 / 早读范围 / 语速 / 播放方式 / 班级</b>，均可直接修改。</div>
+        <div class="step">点「🚀 立即开读」开始；点「⚙️ 去调参数」进入完整设置面板调伴奏、鼓点、BPM；点「取消」关闭。</div>
+      </div>
+      <div class="tip green"><span class="i">✅</span><div>确认卡里的设置会自动保存为下次的默认；正在早读时再点该按钮会停止早读。</div></div>
+    </section>
+
+    <section id="tdict">
+      <h2><span class="ic">👨‍🏫</span>老师报听写</h2>
+      <p class="lead">老师掌控节奏、逐个报读<b>核心词汇</b>。与"自动听写"区别：这里每词由老师手动推进。</p>
+      <h3>① 老师勾选核心词</h3>
+      <ul>
+        <li>打开后左侧列出本单元全部单词，<b>勾选哪些就听写哪些</b>（默认全选，自动保存）。</li>
+        <li>有「全选 / 全不选」快捷按钮；<b>勾选顺序即报听写顺序</b>。</li>
+      </ul>
+      <h3>② 逐个报读与核对</h3>
+      <ul>
+        <li>点「🔊 报读」念一个词，可「🔁 再报一遍」；支持<b>报英文写英文 / 报中文写英文</b>两种模式，语速可调。</li>
+        <li>点「👀 显示答案」核对大字答案（单词 + 音标）。</li>
+        <li>老师点「✓ 写对了 / ✗ 写错了」，<b>写错的自动计入错题本</b>。</li>
+        <li>点「上一个 / 下一个」会<b>自动报读</b>当前词，无需再点报读。</li>
+      </ul>
+      <h3>③ 学生视图（学生只能听）</h3>
+      <div class="steps">
+        <div class="step">勾选完成后，点工具栏「🙈 进入学生视图」。</div>
+        <div class="step">词表、中文释义、显示答案、写对写错按钮<b>全部隐藏</b>，只保留报读与进度——学生只能听，看不到答案。</div>
+        <div class="step">老师点「👀 退出学生视图」即可恢复全部控件。</div>
+      </div>
+      <div class="tip orange"><span class="i">🔒</span><div>进入学生视图时，此前展开的答案会自动收回成"?"，避免泄露。</div></div>
+    </section>
+
+    <section id="dict">
+      <h2><span class="ic">✍️</span>自动听写 / 连续跟读</h2>
+      <div class="grid">
+        <div class="fcard"><div class="t"><span class="d" style="background:var(--orange)"></span>✍️ 自动听写</div><p>设置范围、每词播放次数、语速后自动连续播放，学生边听边写，逐词核对。</p></div>
+        <div class="fcard"><div class="t"><span class="d" style="background:var(--blue)"></span>▶ 连续跟读</div><p>单词连续自动播放，适合快速过一遍单元词汇。再点一次停止。</p></div>
+      </div>
+    </section>
+
+    <section id="roots">
+      <h2><span class="ic">🌳</span>词根记忆</h2>
+      <p class="lead">首页进入，内置 <b>105 条词根/词缀规则、755 个例词</b>，帮助按构词法规律记单词。</p>
+      <div class="steps">
+        <div class="step"><b>选分类</b>：前缀 / 后缀 / 词根 / 拼读，标签平铺可自由切换。</div>
+        <div class="step"><b>选规则</b>：规则项平铺成网格，点一条（或搜索框输入词根）查看右侧例词，<b>蓝色高亮</b>部分就是该词根/词缀。</div>
+        <div class="step"><b>听与跟读</b>：点任意例词听标准发音；详情区提供「▶ 连续领读 / 🎤 跟读练习 / ⏹ 停止」，例词会随朗读高亮。</div>
+      </div>
+      <div class="tip blue"><span class="i">🌙</span><div>词根面板始终为深色护眼风格，无论全局是浅色还是深色模式。</div></div>
+    </section>
+
+    <section id="import">
+      <h2><span class="ic">📥</span>导入自己的词表</h2>
+      <p class="lead">支持把自制词表加入工具，像内置单元一样使用。</p>
+      <div class="steps">
+        <div class="step">首页点「📥 导入/编辑词表」，打开导入窗口。</div>
+        <div class="step">Excel / CSV 文件：<b>A 列放英文，B 列放中文释义</b>；第一行若是表头会自动跳过。</div>
+        <div class="step">也可点「＋ 添加一行」手动输入，导入后表格里可直接修改。</div>
+        <div class="step">点「保存并启用」，词表会出现在「我的词表」单元，可用于早读和听写。</div>
+      </div>
+      <div class="tip blue"><span class="i">📄</span><div>也可先点「导出台账 / 导出笔记」查看已有数据格式，再照格式整理自己的词表。</div></div>
+    </section>
+
+    <section id="data">
+      <h2><span class="ic">📊</span>统计 / 台账 / 备份</h2>
+      <h3>今日统计与错词</h3>
+      <ul>
+        <li><b>今日已读</b>按班级统计，每天自动归零。</li>
+        <li><b>难词榜</b>按听写错误次数排序，方便课后重点复习。</li>
+      </ul>
+      <h3>早读台账</h3>
+      <ul>
+        <li>每次全自动早读结束自动记一条：<b>日期 / 班级 / 单元 / 词数 / 时长 / 语速 / 播放方式 / 伴奏</b>。</li>
+        <li>可一键「📄 导出台账 CSV」，用 Excel 打开即是一份规范的早读台账。</li>
+      </ul>
+      <h3>备份与恢复</h3>
+      <ul>
+        <li><b>导出备份</b>：把掌握进度、笔记、收藏、错词、台账等打包成 JSON 文件保存。</li>
+        <li><b>导入备份</b>：换电脑或重装浏览器后，导入该 JSON 即可恢复全部数据。</li>
+        <li><b>笔记导出</b>：所有笔记批注可导出为 TXT。</li>
+      </ul>
+      <div class="tip red"><span class="i">⚠️</span><div>数据保存在浏览器本地存储中。<b>清理浏览器数据 / 换浏览器会导致数据丢失</b>，重要进度请定期导出备份。</div></div>
+    </section>
+
+    <section id="theme">
+      <h2><span class="ic">🎨</span>深色模式与布局版本</h2>
+      <h3>深色模式</h3>
+      <p>点右上角「🌙 深色 / ☀️ 浅色」切换，适合晚自习、投影等环境护眼，选择会被记住。</p>
+      <h3>四个版本（功能一致，布局不同）</h3>
+      <table>
+        <thead><tr><th>版本</th><th>特点</th><th>适合场景</th></tr></thead>
+        <tbody>
+          <tr><td><b>离线版（主版）</b></td><td>标准首页 + 单元网格</td><td>日常教学、学生自学</td></tr>
+          <tr><td><b>布局A 左侧导航版</b></td><td>左侧固定导航栏</td><td>喜欢侧边菜单、快速切换</td></tr>
+          <tr><td><b>布局B 首页仪表盘版</b></td><td>数据仪表盘式首页</td><td>关注统计概览</td></tr>
+          <tr><td><b>布局C 投屏优先版</b></td><td>大字、投屏友好</td><td>教室投影、大屏早读</td></tr>
+        </tbody>
+      </table>
+      <div class="tip green"><span class="i">📦</span><div>四个版本功能完全相同，任选其一使用即可；也可按不同课堂场景分别保存。</div></div>
+    </section>
+
+    <section id="keys">
+      <h2><span class="ic">⌨️</span>快捷键速查</h2>
+      <p class="lead">在学习页可直接用键盘操作，课堂更流畅。</p>
+      <div class="keys">
+        <div class="key"><kbd>空格</kbd><span>播放发音</span></div>
+        <div class="key"><kbd>←</kbd><span>上一个单词</span></div>
+        <div class="key"><kbd>→</kbd><span>下一个单词</span></div>
+        <div class="key"><kbd>M</kbd><span>标记掌握</span></div>
+        <div class="key"><kbd>N</kbd><span>打开笔记</span></div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <h2><span class="ic">❓</span>常见问题 FAQ</h2>
+      <details><summary>需要联网吗？音源从哪来？</summary><div class="body">完全不需要联网。所有发音（微软 Azure 语音）、词库、伴奏均已内嵌在 HTML 文件中，断网也能正常使用。导入词表的新词若没内置音源，会自动用浏览器自带语音朗读。</div></details>
+      <details><summary>为什么有的单词发音很机械？</summary><div class="body">内置词库用的是预生成的高质量 Azure 发音。自己导入的新词会用浏览器系统 TTS 兜底，音质取决于电脑系统语音包，属正常现象。</div></details>
+      <details><summary>学生视图下老师还能记对错吗？</summary><div class="body">学生视图会隐藏"写对/写错"按钮，专注"学生只能听"。老师核对时点「👀 退出学生视图」恢复全部控件后即可记录，错词仍会进错题本。</div></details>
+      <details><summary>数据会上传到网上吗？</summary><div class="body">不会。所有学习数据（掌握、笔记、错词、台账、设置）只保存在本机浏览器，工具本身无任何联网上传功能。</div></details>
+      <details><summary>换电脑后进度怎么办？</summary><div class="body">在旧电脑用「导出备份」生成 JSON 文件，拷贝到新电脑后用「导入备份」恢复即可（见第 09 节）。</div></details>
+      <details><summary>打不开或提示音频无法播放？</summary><div class="body">建议用最新版 Edge 或 Chrome 浏览器打开，不要直接在微信/QQ内置浏览器打开。文件较大（约 15MB），首次打开稍等片刻即可。</div></details>
+      <details><summary>老师报听写和自动听写有什么区别？</summary><div class="body">"自动听写"自动连续播放、批量进行；"老师报听写"由老师逐个推进、勾选核心词、手动核对对错，并可切到学生视图隐藏答案，适合正式课堂听写。</div></details>
+    </section>
+
+  </main>
+</div>
+
+<div class="foot">
+  <button class="print" id="printBtn">🖨️ 打印 / 存为 PDF</button>
+  <div>初中英语闯关跟读 · 使用说明 —— 单文件离线，可自由转发给同事与学生使用。</div>
+</div>
+
+<script>
+const root=document.documentElement;
+const btn=document.getElementById('themeBtn');
+function setDark(on){ root.classList.toggle('dark',on); btn.textContent=on?'☀️ 浅色':'🌙 深色'; try{localStorage.setItem('guide_dark',on?'1':'0')}catch(e){} }
+try{ if(localStorage.getItem('guide_dark')==='1') setDark(true); }catch(e){}
+btn.onclick=()=>setDark(!root.classList.contains('dark'));
+document.getElementById('printBtn').onclick=()=>window.print();
+</script>
+</body>
+</html>
