@@ -679,7 +679,7 @@ html.dark .root-hint{background:rgba(10,132,255,.2);border-color:rgba(10,132,255
     <div class="traffic"><i></i><i></i><i></i></div>
     <div class="logo"><div class="mark">📖</div><div>初中英语闯关跟读<small>人教版2024 · 全自动早读 · 分音节跟读 · 自动听写</small></div></div>
     <div class="hdr-spacer"></div>
-    <div class="pill">✓ 已掌握 <b id="hdrMastered">0</b> 词</div>
+    <div class="pill">已掌握 <b id="hdrMastered">0</b> 词</div>
     <div class="pill">📖 <b id="hdrUnits">0</b> 单元</div>
     <button class="btn sm primary" id="btnQuickRead">🚀 一键开读</button>
     <button class="btn sm" id="btnLesson" style="border-color:#0a84ff;color:#0a84ff">📖 课文听力</button>
@@ -728,10 +728,10 @@ html.dark .root-hint{background:rgba(10,132,255,.2);border-color:rgba(10,132,255
           <button class="btn" id="btnRecord">🎤 录音跟读</button>
           <button class="btn" id="btnReveal">👀 显示释义</button>
           <button class="btn" id="btnSyllable">🔤 分音节慢读</button>
-          <button class="btn green" id="btnMaster">✓ 我读对了</button>
+          <button class="btn green" id="btnMaster">我读对了</button>
         </div>
         <div id="recordRow" class="controls hidden"></div>
-        <div class="speed">播放速度 <select id="speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option></select>
+        <div class="speed">播放速度 <select id="speed"><option value="0.5">0.5× 超慢</option><option value="0.75" selected>0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option></select>
           <span style="margin-left:8px">空格播放 · ← → 切换 · M 掌握 · N 笔记</span></div>
         <div class="nav-row"><button class="btn sm" id="btnPrev">← 上一个</button><button class="btn sm" id="btnNext">下一个 →</button></div>
       </div>
@@ -789,7 +789,7 @@ html.dark .root-hint{background:rgba(10,132,255,.2);border-color:rgba(10,132,255
         <div class="qr-row"><span>开读单元</span><b id="qrUnit">—</b></div>
         <div class="qr-row"><span>单词数量</span><b id="qrCount">—</b></div>
         <div class="qr-row"><span>早读范围</span><select id="qrScope"><option value="all">本单元全部单词</option><option value="undone">只看未掌握</option><option value="fav">只看收藏</option><option value="wrong">只看错题本</option></select></div>
-        <div class="qr-row"><span>领读语速</span><select id="qrRate"><option value="0.75">0.75× 慢速</option><option value="1" selected>1× 正常</option><option value="1.25">1.25× 快速</option></select></div>
+        <div class="qr-row"><span>领读语速</span><select id="qrRate"><option value="0.5">0.5× 超慢</option><option value="0.75" selected>0.75× 慢速</option><option value="1">1× 正常</option><option value="1.25">1.25× 快速</option></select></div>
         <div class="qr-row"><span>播放方式</span><select id="qrLoop"><option value="once" selected>播放一遍后结束</option><option value="loop">整组循环</option></select></div>
         <div class="qr-row"><span>班级</span><div class="qr-cls"><button class="on" data-cls="A">一班</button><button data-cls="B">二班</button></div></div>
       </div>
@@ -837,8 +837,8 @@ html.dark .root-hint{background:rgba(10,132,255,.2);border-color:rgba(10,132,255
           <button class="td-btn" id="tdShow">👀 显示答案</button>
         </div>
         <div class="td-controls">
-          <button class="td-btn ok" id="tdRight">✓ 写对了</button>
-          <button class="td-btn no" id="tdWrong">✗ 写错了</button>
+          <button class="td-btn ok" id="tdRight">写对了</button>
+          <button class="td-btn no" id="tdWrong">写错了</button>
         </div>
         <div class="td-controls">
           <button class="td-btn sm" id="tdPrev">← 上一个</button>
@@ -955,14 +955,14 @@ html.dark .root-hint{background:rgba(10,132,255,.2);border-color:rgba(10,132,255
       <div class="ov-word" id="dictHidden" style="font-size:clamp(46px,8vw,86px);color:#6d7aa3">🔊 听我说</div>
       <input class="dict-input" id="dictInput" placeholder="在这里拼写单词" autocomplete="off" autocapitalize="off" spellcheck="false">
       <div class="dict-fb" id="dictFb"></div>
-      <div class="controls"><button class="btn primary" id="dictPlay">🔊 再听一遍</button><button class="btn green" id="dictCheck">✓ 提交</button><button class="btn" id="dictSkip">跳过 →</button></div>
+      <div class="controls"><button class="btn primary" id="dictPlay">🔊 再听一遍</button><button class="btn green" id="dictCheck">提交</button><button class="btn" id="dictSkip">跳过 →</button></div>
       <div class="dict-list" id="dictList"></div>
     </div>
     <div class="ov-side">
       <h3>⚙️ 听写设置</h3>
       <label>听写范围</label><select id="dictScope"><option value="all">本单元全部</option><option value="undone">只看未掌握</option><option value="wrong">只看错题本</option></select>
       <label>每词播放次数</label><select id="dictTimes"><option value="1">1 遍</option><option value="2" selected>2 遍</option><option value="3">3 遍</option></select>
-      <label>播放语速</label><select id="dictRate"><option value="0.75">0.75× 慢速</option><option value="1" selected>1×</option></select>
+      <label>播放语速</label><select id="dictRate"><option value="0.5">0.5× 超慢</option><option value="0.75" selected>0.75× 慢速</option><option value="1">1×</option></select>
       <button class="primary" style="width:100%;margin-top:14px;padding:12px" id="dictStart">▶ 开始听写</button>
       <div class="ov-tip">输入后按回车提交。拼错的单词自动进入错题本，可在「听写范围」里选择「只看错题本」反复练。<br>所有数据只保存在这台电脑的浏览器里。</div>
     </div>
@@ -1109,7 +1109,7 @@ function renderStudy(){
   $('studyGrade').textContent=u.grade+' · 第 '+(UNITS.filter(x=>x.grade===u.grade).indexOf(u)+1)+' 关';
   $('studyUnit').textContent=u.title;
   $('wcIndex').textContent=(wordIdx+1)+' / '+list.length;
-  $('wcBadge').textContent=isDone(u,w.w)?'✓ 已掌握':(n.fav?'⭐ 已收藏':'待学习');
+  $('wcBadge').textContent=isDone(u,w.w)?'已掌握':(n.fav?'⭐ 已收藏':'待学习');
   const bw=$('bigWord');
   bw.firstChild.nodeValue=w.w;
   bw.className='word-big'+(n.color?' hl-'+n.color:'');
@@ -1183,7 +1183,7 @@ function masterWord(){
   const u=curUnit(), w=curWord(), k=key(u,w.w);
   if(!state.mastered[k]){
     state.mastered[k]=true; save();
-    toast('已标记为掌握 ✓');
+    toast('已标记为掌握');
   } else toast('这个词已经掌握啦');
   renderStudy(); renderHome();
 }
@@ -1767,8 +1767,8 @@ function checkDict(){
   if(!val)return;
   const ok=val===w.w.toLowerCase().replace(/\s+/g,' ');
   dictRun.results.push(ok);
-  if(ok){ $('dictFb').textContent='✓ 正确！'; $('dictFb').className='dict-fb ok'; delete state.wrong[key(u,w.w)]; }
-  else { $('dictFb').textContent='✗ 正确答案：'+w.w+'（已累计 '+wrongCount(key(u,w.w))+' 次）'; $('dictFb').className='dict-fb no'; state.wrong[key(u,w.w)]=wrongCount(key(u,w.w))+1; }
+  if(ok){ $('dictFb').textContent='正确！'; $('dictFb').className='dict-fb ok'; delete state.wrong[key(u,w.w)]; }
+  else { $('dictFb').textContent='正确答案：'+w.w+'（已累计 '+wrongCount(key(u,w.w))+' 次）'; $('dictFb').className='dict-fb no'; state.wrong[key(u,w.w)]=wrongCount(key(u,w.w))+1; }
   save();
   $('dictHidden').textContent=w.w;
   const s=document.createElement('span'); s.className=ok?'ok':'no'; s.textContent=w.w; $('dictList').appendChild(s);
@@ -1872,7 +1872,7 @@ function tdMark(ok){
   if(ok){ delete state.wrong[key(u,w.w)]; }
   else { state.wrong[key(u,w.w)]=wrongCount(key(u,w.w))+1; }
   tdRun.results[tdRun.i]=ok; tdRun.marked=true; save();
-  toast(ok?'✓ 已记正确':'✗ 已计入错题本');
+  toast(ok?'已记正确':'已计入错题本');
   renderTdStep();
 }
 function tdGo(i){
@@ -2251,7 +2251,7 @@ $('npFile').onclick=()=>$('backupFile').click();
 $('backupFile').onchange=e=>{ if(e.target.files[0]) importBackup(e.target.files[0]); };
 ['npText','npAnnot'].forEach(id=>{
   const el=$(id);
-  el.addEventListener('input',()=>{ const u=curUnit(),w=curWord(); if(!w)return; const n=noteOf(u,w.w); n.text=$('npText').value; n.annot=$('npAnnot').value; save(); $('npSaved').textContent='✓ 已自动保存'; renderReveal(); clearTimeout(el._t); el._t=setTimeout(()=>$('npSaved').textContent='',1400); });
+  el.addEventListener('input',()=>{ const u=curUnit(),w=curWord(); if(!w)return; const n=noteOf(u,w.w); n.text=$('npText').value; n.annot=$('npAnnot').value; save(); $('npSaved').textContent='已自动保存'; renderReveal(); clearTimeout(el._t); el._t=setTimeout(()=>$('npSaved').textContent='',1400); });
 });
 document.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA') return;
@@ -2267,6 +2267,12 @@ rebuildUnits();
 state.current = state.current && UNITS.some(u=>u.id===state.current) ? state.current : UNITS[0].id;
 ensureToday();
 applyPrefs();
+/* 一次性语速迁移：默认由1×改为0.75×并加0.5×超慢档，纠正本机旧偏好 */
+if(!state.speedFixV2){
+  ['speed','rdRate','dictRate'].forEach(function(id){var el=$(id); if(el) el.value='0.75';});
+  if(state.prefs){['speed','rdRate','dictRate'].forEach(function(id){state.prefs[id]='0.75';});}
+  state.speedFixV2=true; save();
+}
 save();
 renderHome();
 updateClassStat();
