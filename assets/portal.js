@@ -28,10 +28,15 @@
     '📣': '<path d="m3 11 18-5v12L3 14v-3Z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
     '◈': '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>'
   };
+  /* 全站工具卡统一用书虫吉祥物剪影：主形状实心，触角与眼睛用镂空，18px/62px 均可辨 */
+  var BOOKWORM_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true">' +
+    '<path d="M2 20.5c0-2.2 1.6-3.9 3.7-4.1-1.4-1.5-1.2-4 .5-5.3 1.4-1.1 3.4-.9 4.6.4.3-1.8 1.9-3.1 3.8-3 2.1.1 3.7 1.8 3.8 3.9 1.5.4 2.6 1.8 2.6 3.4 0 2-1.6 3.7-3.6 3.7H2Z' +
+    'M13.4 12.4a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z' +
+    'M17.2 13.9a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/>' +
+    '<path d="M14.7 8.3 13.1 4.9a1 1 0 0 1 1.8-.9l1.5 3.1M18.4 9.1l1.2-3.3a1 1 0 0 1 1.9.7l-1.1 3.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>' +
+    '</svg>';
   function iconHtml(sym) {
-    var paths = ICON_SVG[sym];
-    if (!paths) return esc(sym || '◈');
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
+    return BOOKWORM_SVG;
   }
   function safeUrl(u) {
     var v = String(u || '').trim();
