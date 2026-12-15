@@ -145,6 +145,9 @@ button { cursor: pointer; }
 .section-head h2 { font-size: 19px; margin: 0; letter-spacing: -.2px; }
 .section-head .sub { color: var(--ink-3); font-size: 12.5px; }
 .section-head .grow { flex: 1; }
+/* 滚动柔焦渐显：仅静态分区标题；卡片网格异步渲染故排除，避免渲染时机导致发暗/不可见 */
+.section-head.reveal { opacity: 0; transform: translateY(10px); transition: opacity .55s ease, transform .55s ease; }
+.section-head.reveal.in { opacity: 1; transform: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
 .chip {
   border: 1px solid var(--line); background: rgba(16, 26, 32, .7); color: var(--ink-2);
@@ -250,6 +253,21 @@ button { cursor: pointer; }
 .site-footer .grow { flex: 1; }
 
 /* ---------- 弹窗 / 表单 / toast ---------- */
+/* 卷帘展开：仅在 display 由 none→flex/grid 时播放一次，兼容 .show / hidden 两种机制 */
+@keyframes curtainReveal {
+  from { opacity: 0; transform: translateY(-10px) scaleY(.96); clip-path: inset(0 0 100% 0); }
+  to   { opacity: 1; transform: translateY(0) scaleY(1); clip-path: inset(0 0 0 0); }
+}
+.overlay.show .modal,
+.overlay:not([hidden]) .staff-modal,
+.install-modal:not([hidden]) .install-sheet {
+  transform-origin: top center;
+  animation: curtainReveal .34s cubic-bezier(.2, .75, .3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .overlay.show .modal, .overlay:not([hidden]) .staff-modal, .install-modal:not([hidden]) .install-sheet { animation: none; }
+  .section-head.reveal { opacity: 1; transform: none; transition: none; }
+}
 .overlay {
   position: fixed; inset: 0; z-index: 60; background: rgba(2, 7, 9, .76);
   display: none; align-items: center; justify-content: center; padding: 20px;

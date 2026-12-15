@@ -320,3 +320,23 @@
     document.body.setAttribute('data-tool-count', String(getAll().length));
   });
 })();
+
+/* 滚动柔焦渐显：仅对静态分区标题，卡片网格/异步内容一律排除 */
+(function () {
+  var heads = document.querySelectorAll('.section-head');
+  if (!heads.length || !('IntersectionObserver' in window)) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var vh = window.innerHeight || document.documentElement.clientHeight;
+  Array.prototype.forEach.call(heads, function (el) {
+    if (el.getBoundingClientRect().top < vh) return;
+    el.classList.add('reveal');
+  });
+  var pending = document.querySelectorAll('.section-head.reveal');
+  if (!pending.length) return;
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  }, { threshold: .15, rootMargin: '0px 0px -40px 0px' });
+  Array.prototype.forEach.call(pending, function (el) { io.observe(el); });
+})();
