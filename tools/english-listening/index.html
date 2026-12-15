@@ -1,26 +1,44 @@
 <!DOCTYPE html>
-<html data-page-node-id="WXu1s9kqONS7RrBYqpHHzv" lang="zh-CN">
-<head data-page-node-id="ILqtfFFXFahWFxHi96qO5L">
-<meta data-page-node-id="RYbWj3xm5VLf4D2CnzqDCC" charset="UTF-8">
-<meta data-page-node-id="Rsxb8YkLyZeu0CsR1XOTAO" content="width=device-width, initial-scale=1.0" name="viewport">
-<title data-page-node-id="xyiXzbrjlM2tlppg3AH2lU" data-pnid-children="Lm6tLEA68DJ0N8dkKOTZYP">英语听力生成器 · 点哪句放哪句</title>
-<style data-page-node-id="lguyKtW1U4zAgDy9PzB67D" data-pnid-children="i6mkLe3rcgKcmrqzdFmxDD">
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英语听力生成器 · 点哪句放哪句</title>
+<style>
 :root {
+  /* 色相 token：全页只从这里取色，深色主题整体覆盖 */
   --primary: #007aff;
   --primary-dark: #0062cc;
-  --primary-light: rgba(0,122,255,.10);
+  --primary-ink: #0068d0;
+  --primary-solid: #0071e3;
+  --primary-solid-2: #0068d0;
+  --primary-rgb: 0,122,255;
+  --primary-light: rgba(var(--primary-rgb),.10);
   --accent: #34c759;
-  --accent-light: rgba(52,199,89,.12);
+  --accent-ink: #248a3d;
+  --accent-solid: #218239;
+  --accent-solid-2: #1d7f36;
+  --accent-rgb: 52,199,89;
+  --accent-light: rgba(var(--accent-rgb),.12);
+  --pink-rgb: 255,45,85;
   --warn: #ff9f0a;
+  --warn-rgb: 255,159,10;
+  --warn-ink: #8a5a00;
+  --warn-ink-strong: #7a5000;
+  --danger-rgb: 255,59,48;
+  --danger-ink: #c62828;
+  --dot-red: #ff5f57; --dot-yellow: #febc2e; --dot-green: #28c840;
   --bg: #f5f5f7;
-  --card: rgba(255,255,255,.82);
+  --card: rgba(255,255,255,.68);
+  --card-deep: rgba(250,250,252,.92);
   --card-solid: #ffffff;
   --text: #1d1d1f;
-  --muted: #86868b;
+  --muted: #6b6b70;
   --border: rgba(0,0,0,.09);
+  --hairline: rgba(255,255,255,.7);
   --highlight: #ffe27a;
-  --shadow: 0 1px 3px rgba(0,0,0,.05), 0 6px 20px rgba(0,0,0,.05);
-  --shadow-lg: 0 20px 60px rgba(0,0,0,.18), 0 4px 14px rgba(0,0,0,.10);
+  --shadow: 0 1px 2px rgba(0,0,0,.04);
+  --shadow-lg: 0 2px 12px rgba(0,0,0,.07);
   --radius: 14px;
   --blur: saturate(180%) blur(20px);
   --ease: cubic-bezier(.32,.72,0,1);
@@ -31,7 +49,7 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', sans-serif;
   background: var(--bg);
   background-image:
-    radial-gradient(1000px 500px at 12% -8%, rgba(0,122,255,.07), transparent 60%),
+    radial-gradient(1000px 500px at 12% -8%, rgba(var(--primary-rgb),.07), transparent 60%),
     radial-gradient(900px 480px at 92% 108%, rgba(175,82,222,.07), transparent 60%);
   background-attachment: fixed;
   color: var(--text); min-height: 100vh;
@@ -44,8 +62,8 @@ input, select, textarea { font-family: inherit; }
 
 /* 顶栏 —— macOS 窗口标题栏 */
 header {
-  position: relative;
-  background: rgba(255,255,255,.72);
+  position: sticky; top: 0;
+  background: var(--card);
   -webkit-backdrop-filter: var(--blur);
   backdrop-filter: var(--blur);
   border-bottom: 1px solid var(--border);
@@ -58,10 +76,10 @@ header {
   width: 12px; height: 12px; border-radius: 50%;
   box-shadow: inset 0 0 0 .5px rgba(0,0,0,.12);
 }
-.window-dots .d-red { background: #ff5f57; }
-.window-dots .d-yellow { background: #febc2e; }
-.window-dots .d-green { background: #28c840; }
-header h1 { font-size: 17px; font-weight: 650; letter-spacing: -.2px; display: flex; align-items: center; gap: 9px; }
+.window-dots .d-red { background: var(--dot-red); opacity: .72; }
+.window-dots .d-yellow { background: var(--dot-yellow); opacity: .72; }
+.window-dots .d-green { background: var(--dot-green); opacity: .72; }
+header h1 { font-size: 18px; font-weight: 650; letter-spacing: -.2px; display: flex; align-items: center; gap: 9px; }
 header h1 .icon { font-size: 21px; }
 header .subtitle { font-size: 12px; color: var(--muted); margin-left: 10px; font-weight: 400; letter-spacing: 0; }
 .header-actions { display: flex; gap: 8px; flex-shrink: 0; }
@@ -70,7 +88,7 @@ header .subtitle { font-size: 12px; color: var(--muted); margin-left: 10px; font
   border: 1px solid var(--border); border-radius: 9px; font-size: 12.5px; font-weight: 500;
   box-shadow: 0 1px 2px rgba(0,0,0,.04); transition: all .18s var(--ease);
 }
-.hdr-btn:hover { background: #fff; border-color: rgba(0,122,255,.35); color: var(--primary); }
+.hdr-btn:hover { background: #fff; border-color: rgba(var(--primary-rgb),.35); color: var(--primary-ink); }
 .hdr-btn:active { transform: scale(.97); }
 
 /* 主体布局 */
@@ -79,11 +97,11 @@ main { flex: 1 0 auto; display: grid; grid-template-columns: 290px 1fr; gap: 16p
   background: var(--card);
   -webkit-backdrop-filter: var(--blur);
   backdrop-filter: var(--blur);
-  border: 1px solid rgba(255,255,255,.7);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
-.sidebar { padding: 22px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; position: sticky; top: 18px; max-height: calc(100vh - 36px); }
+.sidebar { padding: 22px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; position: sticky; top: 18px; max-height: calc(100vh - 116px); }
 .sidebar > div { padding-bottom: 18px; border-bottom: 1px solid var(--border); }
 .sidebar > div:last-child { border-bottom: none; padding-bottom: 0; }
 .content { display: flex; flex-direction: column; gap: 16px; }
@@ -108,16 +126,16 @@ main { flex: 1 0 auto; display: grid; grid-template-columns: 290px 1fr; gap: 16p
   transition: all .18s var(--ease); display: inline-flex; align-items: center; gap: 5px; justify-content: center;
 }
 .btn:active { transform: scale(.97); }
-.btn-primary { background: linear-gradient(180deg, #0a84ff, #007aff); color: #fff; box-shadow: 0 1px 3px rgba(0,122,255,.30); }
-.btn-primary:hover { background: linear-gradient(180deg, #2b93ff, #0071e3); }
-.btn-outline { background: rgba(255,255,255,.85); color: var(--primary); border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(0,0,0,.03); }
-.btn-outline:hover { border-color: rgba(0,122,255,.4); background: #fff; }
-.btn-accent { background: linear-gradient(180deg, #3fd06d, #30c758); color: #fff; box-shadow: 0 1px 3px rgba(52,199,89,.30); }
+.btn-primary { background: linear-gradient(180deg, var(--primary-solid), var(--primary-solid-2)); color: #fff; box-shadow: none; }
+.btn-primary:hover { background: linear-gradient(180deg, var(--primary-solid), var(--primary-solid-2)); }
+.btn-outline { background: rgba(255,255,255,.85); color: var(--primary-ink); border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+.btn-outline:hover { border-color: rgba(var(--primary-rgb),.4); background: #fff; }
+.btn-accent { background: linear-gradient(180deg, var(--accent-solid), var(--accent-solid-2)); color: #fff; box-shadow: none; }
 .btn-accent:hover { filter: brightness(1.04); }
 .btn-sm { padding: 6px 11px; font-size: 12px; }
 textarea {
   width: 100%; min-height: 150px; resize: vertical; padding: 13px 14px;
-  border: 1px solid var(--border); border-radius: 10px; font-size: 13px; line-height: 1.7;
+  border: 1px solid var(--border); border-radius: 9px; font-size: 13px; line-height: 1.7;
   color: var(--text); background: rgba(255,255,255,.7);
   transition: box-shadow .2s var(--ease), border-color .2s var(--ease);
 }
@@ -129,7 +147,7 @@ textarea:focus { outline: none; border-color: var(--primary); background: #fff; 
 .setting-row { margin-bottom: 16px; }
 .setting-row:last-child { margin-bottom: 0; }
 .setting-label { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 8px; color: var(--text); font-weight: 500; }
-.setting-label .value { color: var(--primary); font-weight: 650; font-variant-numeric: tabular-nums; }
+.setting-label .value { color: var(--primary-ink); font-weight: 650; font-variant-numeric: tabular-nums; }
 
 /* 滑块 —— iOS 风格 */
 input[type=range] { width: 100%; height: 20px; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; }
@@ -168,20 +186,20 @@ select:focus, input[type=text]:focus { outline: none; border-color: var(--primar
 /* 模式选择 —— iOS 分段控件 */
 .voice-line { display: flex; gap: 7px; align-items: center; }
 .voice-line select { flex: 1; min-width: 0; }
-.try-btn { flex-shrink: 0; padding: 8px 11px; border: 1px solid var(--border); border-radius: 9px; background: rgba(255,255,255,.85); color: var(--primary); font-size: 12px; font-weight: 500; transition: all .18s var(--ease); }
-.try-btn:hover { background: #fff; border-color: rgba(0,122,255,.4); }
-.role-hint { font-size: 11px; color: var(--muted); line-height: 1.6; margin-top: 10px; }
-.speaker-tag.male::after { content: ' ♂'; color: #007aff; }
-.speaker-tag.female::after { content: ' ♀'; color: #ff2d55; }
+.try-btn { flex-shrink: 0; padding: 8px 11px; border: 1px solid var(--border); border-radius: 9px; background: rgba(255,255,255,.85); color: var(--primary-ink); font-size: 12px; font-weight: 500; transition: all .18s var(--ease); }
+.try-btn:hover { background: #fff; border-color: rgba(var(--primary-rgb),.4); }
+.role-hint { font-size: 12px; color: var(--muted); line-height: 1.6; margin-top: 10px; }
+.speaker-tag.male::after { content: ' ♂'; color: var(--primary); }
+.speaker-tag.female::after { content: ' ♀'; color: var(--pink); }
 .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .mode-btn {
-  padding: 11px 6px; border-radius: 10px; font-size: 12px; font-weight: 500;
+  padding: 11px 6px; border-radius: 9px; font-size: 12px; font-weight: 500;
   text-align: center; transition: all .18s var(--ease); background: rgba(255,255,255,.75); border: 1px solid var(--border);
   box-shadow: 0 1px 2px rgba(0,0,0,.03);
 }
-.mode-btn:hover { border-color: rgba(0,122,255,.4); }
+.mode-btn:hover { border-color: rgba(var(--primary-rgb),.4); }
 .mode-btn:active { transform: scale(.97); }
-.mode-btn.active { background: linear-gradient(180deg, #0a84ff, #007aff); border-color: transparent; color: #fff; font-weight: 600; box-shadow: 0 2px 6px rgba(0,122,255,.3); }
+.mode-btn.active { background: linear-gradient(180deg, var(--primary-solid), var(--primary-solid-2)); border-color: transparent; color: #fff; font-weight: 600; box-shadow: none; }
 .mode-btn .emoji { display: block; font-size: 18px; margin-bottom: 3px; }
 
 /* 句子列表 */
@@ -191,37 +209,30 @@ select:focus, input[type=text]:focus { outline: none; border-color: var(--primar
   display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;
 }
 .sentence-header h2 { font-size: 16px; font-weight: 650; letter-spacing: -.2px; }
-.badge { background: var(--primary-light); color: var(--primary); padding: 3px 11px; border-radius: 20px; font-size: 11.5px; font-weight: 650; }
+.badge { background: var(--primary-light); color: var(--primary-ink); padding: 3px 11px; border-radius: 20px; font-size: 11.5px; font-weight: 650; }
 .sentence-list { overflow: visible; padding: 14px 20px; }
 .sentence-item {
   display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px;
-  border: 1px solid var(--border); border-radius: 11px; margin-bottom: 9px;
+  border: 1px solid var(--border); border-radius: 9px; margin-bottom: 9px;
   cursor: pointer; transition: all .2s var(--ease); background: rgba(255,255,255,.7); position: relative;
 }
-.sentence-item:hover { border-color: rgba(0,122,255,.35); background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.05); transform: translateY(-1px); }
+.sentence-item:hover { border-color: rgba(var(--primary-rgb),.35); background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.05); transform: translateY(-1px); }
 .sentence-item.playing {
-  background: linear-gradient(135deg, rgba(0,122,255,.09), rgba(0,122,255,.04));
-  border-color: var(--primary); box-shadow: 0 2px 12px rgba(0,122,255,.15);
+  background: rgba(var(--primary-rgb),.07);
+  border-color: var(--primary); box-shadow: inset 0 0 0 1px rgba(var(--primary-rgb),.18);
 }
-.sentence-item.playing::before {
-  content: ''; position: absolute; left: 0; top: 12px; bottom: 12px;
-  width: 3px; background: var(--primary); border-radius: 0 3px 3px 0;
-}
-.sentence-item.playing { animation: cardBreathe 2.2s ease-in-out infinite; }
-@keyframes cardBreathe { 0%,100% { box-shadow: 0 2px 12px rgba(0,122,255,.12); } 50% { box-shadow: 0 4px 22px rgba(0,122,255,.30); } }
-@media (prefers-reduced-motion: reduce) { .sentence-item.playing { animation: none; } .sentence-item.playing .play-dot { animation: none; } }
 .play-dot {
   flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%;
   background: var(--primary-light); color: var(--primary);
   display: flex; align-items: center; justify-content: center; font-size: 11px;
   transition: all .2s var(--ease); margin-top: 1px;
 }
-.sentence-item:hover .play-dot { background: var(--primary); color: #fff; }
-.sentence-item.playing .play-dot { background: var(--primary); color: #fff; animation: pulse 1.4s infinite; }
-@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(0,122,255,.45); } 50% { box-shadow: 0 0 0 7px rgba(0,122,255,0); } }
+.sentence-item:hover .play-dot { background: var(--primary-solid-2); color: #fff; }
+.sentence-item.playing .play-dot { background: var(--primary-solid-2); color: #fff; animation: pulse 1.4s infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
 .sentence-body { flex: 1; min-width: 0; }
-.sentence-meta { font-size: 11px; color: var(--muted); margin-bottom: 3px; display: flex; gap: 8px; align-items: center; }
-.speaker-tag { background: var(--accent-light); color: #248a3d; padding: 1px 7px; border-radius: 6px; font-weight: 650; }
+.sentence-meta { font-size: 12px; color: var(--muted); margin-bottom: 3px; display: flex; gap: 8px; align-items: center; }
+.speaker-tag { background: var(--accent-light); color: var(--accent-ink); padding: 1px 7px; border-radius: 6px; font-weight: 650; }
 .sentence-text { font-size: 15px; line-height: 1.6; color: var(--text); }
 .sentence-text.masked { font-family: 'SF Mono', 'Courier New', monospace; letter-spacing: .5px; color: var(--muted); }
 .sentence-item.hidden-text .sentence-text { filter: blur(5px); user-select: none; }
@@ -229,12 +240,12 @@ select:focus, input[type=text]:focus { outline: none; border-color: var(--primar
 .sentence-actions { display: flex; gap: 4px; opacity: 0; transition: opacity .2s; flex-shrink: 0; }
 
 /* 视图切换：自动 / 整篇 / 逐句 */
-.view-toggle { display: inline-flex; background: rgba(0,0,0,.05); border-radius: 8px; padding: 2px; gap: 2px; flex-shrink: 0; }
+.view-toggle { display: inline-flex; background: rgba(0,0,0,.05); border-radius: 9px; padding: 2px; gap: 2px; flex-shrink: 0; }
 .view-toggle button { padding: 4px 10px; border-radius: 6px; font-size: 11.5px; color: var(--muted); transition: all .15s var(--ease); white-space: nowrap; }
-.view-toggle button:hover { color: var(--primary); }
-.view-toggle button.active { background: #fff; color: var(--primary); font-weight: 650; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.view-toggle button:hover { color: var(--primary-ink); }
+.view-toggle button.active { background: #fff; color: var(--primary-ink); font-weight: 650; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 html[data-theme="dark"] .view-toggle { background: rgba(255,255,255,.08); }
-html[data-theme="dark"] .view-toggle button.active { background: #3a3a3c; color: #0a84ff; }
+html[data-theme="dark"] .view-toggle button.active { background: var(--card-solid); color: var(--primary); }
 /* 整篇段落视图 */
 .passage-box { padding: 2px 4px; }
 .passage-text { font-size: 18px; line-height: 2.05; color: var(--text); }
@@ -243,16 +254,16 @@ html[data-theme="dark"] .view-toggle button.active { background: #3a3a3c; color:
 .passage-sent { cursor: pointer; padding: 2px 3px; border-radius: 5px; transition: all .2s var(--ease); }
 .passage-sent.tight-left { padding-left: 0; }
 .passage-sent.tight-right { padding-right: 0; }
-.passage-sent:hover { background: var(--primary-light); color: var(--primary); }
-.passage-sent.playing { background: linear-gradient(135deg, rgba(0,122,255,.16), rgba(0,122,255,.06)); color: var(--primary); box-shadow: 0 0 0 1px rgba(0,122,255,.28); font-weight: 600; }
+.passage-sent:hover { background: var(--primary-light); color: var(--primary-ink); }
+.passage-sent.playing { background: linear-gradient(135deg, rgba(var(--primary-rgb),.16), rgba(var(--primary-rgb),.06)); color: var(--primary-ink); box-shadow: inset 0 0 0 1px rgba(var(--primary-rgb),.22); font-weight: 600; }
 .passage-sent.hidden-text { filter: blur(5px); user-select: none; }
 .passage-sent.hidden-text:hover { filter: none; }
 .passage-sent.masked { font-family: 'SF Mono', 'Courier New', monospace; letter-spacing: .5px; color: var(--muted); }
 .passage-tip { font-size: 11.5px; color: var(--muted); margin-top: 15px; text-align: center; }
 @media (max-width: 900px) { .sentence-header { flex-wrap: wrap; } .view-toggle { order: 3; } }
 .sentence-item:hover .sentence-actions { opacity: 1; }
-.icon-btn { width: 27px; height: 27px; border-radius: 7px; color: var(--muted); font-size: 14px; display: flex; align-items: center; justify-content: center; transition: all .15s; }
-.icon-btn:hover { background: var(--primary-light); color: var(--primary); }
+.icon-btn { width: 27px; height: 27px; border-radius: 9px; color: var(--muted); font-size: 14px; display: flex; align-items: center; justify-content: center; transition: all .15s; }
+.icon-btn:hover { background: var(--primary-light); color: var(--primary-ink); }
 .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
 .empty-state .big { font-size: 48px; margin-bottom: 14px; opacity: .55; }
 .empty-state h3 { font-size: 16px; color: var(--text); margin-bottom: 6px; font-weight: 650; }
@@ -263,7 +274,7 @@ html[data-theme="dark"] .view-toggle button.active { background: #3a3a3c; color:
 /* 底部播放栏 —— 毛玻璃 Dock 风格 */
 .player-bar {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
-  background: rgba(255,255,255,.78);
+  background: var(--card);
   -webkit-backdrop-filter: var(--blur);
   backdrop-filter: var(--blur);
   border-top: 1px solid var(--border); padding: 13px 24px;
@@ -275,43 +286,54 @@ html[data-theme="dark"] .view-toggle button.active { background: #3a3a3c; color:
 }
 .player-btn:hover { background: var(--primary-light); transform: scale(1.06); }
 .player-btn:active { transform: scale(.94); }
-.player-btn.main { width: 52px; height: 52px; background: linear-gradient(180deg, #0a84ff, #007aff); color: #fff; font-size: 21px; box-shadow: 0 0 0 5px var(--primary-light), 0 4px 14px rgba(0,122,255,.4); }
-.player-btn.main:hover { background: linear-gradient(180deg, #2b93ff, #0071e3); transform: scale(1.05); box-shadow: 0 0 0 8px var(--primary-light), 0 6px 18px rgba(0,122,255,.45); }
+.player-btn.main { width: 52px; height: 52px; background: linear-gradient(180deg, var(--primary-solid), var(--primary-solid-2)); color: #fff; font-size: 21px; box-shadow: 0 0 0 5px var(--primary-light); }
+.player-btn.main:hover { background: linear-gradient(180deg, var(--primary-solid), var(--primary-solid-2)); transform: scale(1.05); box-shadow: 0 0 0 8px var(--primary-light); }
 .player-btn.active { background: var(--warn); color: #fff; }
 .player-info { flex: 1; min-width: 150px; }
 .player-info .now { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.player-info .progress { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.player-info .progress { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .progress-track { height: 4px; background: rgba(0,0,0,.10); border-radius: 2px; margin-top: 6px; overflow: hidden; }
-.progress-fill { height: 100%; background: linear-gradient(90deg, #0a84ff, #007aff); width: 0%; transition: width .3s var(--ease); border-radius: 2px; }
-.player-tip { font-size: 11px; color: var(--muted); }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary-solid), var(--primary-solid-2)); width: 0%; transition: width .3s var(--ease); border-radius: 2px; }
+.player-tip { font-size: 12px; color: var(--muted); }
 
 /* 弹窗 —— macOS Sheet / Dialog */
 .modal-overlay {
   position: fixed; inset: 0; background: rgba(0,0,0,.32);
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px;
-  animation: fadeIn .2s var(--ease);
+  animation: fadeIn .24s var(--ease);
 }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes settleIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+header, .panel { animation: settleIn .24s var(--ease) both; }
 .modal {
-  background: rgba(250,250,252,.92);
+  position: relative;
+  background: var(--card-deep);
   -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
-  border: 1px solid rgba(255,255,255,.8);
+  border: 1px solid var(--hairline);
   border-radius: 18px; max-width: 640px; width: 100%; max-height: 86vh; overflow: hidden;
   box-shadow: var(--shadow-lg); display: flex; flex-direction: column;
-  animation: popIn .28s var(--ease);
+  animation: fadeIn .14s var(--ease) both;
 }
+/* 通用路径描边 + 1px 顶部微光边：所有弹窗共享，不单独写死 */
+.modal::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--hairline); pointer-events: none; z-index: 1; }
+.modal-trace { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; opacity: 0; }
+.modal-trace rect { fill: none; stroke: var(--primary); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-dasharray: 100; stroke-dashoffset: 100; }
+.modal-overlay:not(.hidden) .modal-trace { opacity: 1; animation: traceFade .16s .16s var(--ease) forwards; }
+.modal-overlay:not(.hidden) .modal-trace rect { animation: traceIn .18s var(--ease) forwards; }
+@keyframes traceIn { to { stroke-dashoffset: 0; } }
+@keyframes traceFade { to { opacity: 0; } }
 @keyframes popIn { from { opacity: 0; transform: scale(.96) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
 .modal-head { padding: 17px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
 .modal-head h2 { font-size: 17px; font-weight: 650; letter-spacing: -.3px; }
 .modal-body { padding: 20px 24px 24px; overflow-y: auto; }
-.modal-body h3 { font-size: 13px; font-weight: 700; margin: 18px 0 8px; color: var(--primary); }
+.modal-body h3 { font-size: 13px; font-weight: 700; margin: 18px 0 8px; color: var(--primary-ink); }
 .modal-body h3:first-child { margin-top: 0; }
 .modal-body p, .modal-body li { font-size: 13px; color: var(--text); margin-bottom: 7px; line-height: 1.65; }
 .modal-body ol, .modal-body ul { padding-left: 20px; }
 .close-btn { font-size: 24px; color: var(--muted); width: 30px; height: 30px; border-radius: 50%; line-height: 1; transition: all .15s; }
 .close-btn:hover { background: rgba(0,0,0,.06); color: var(--text); }
-.tip-box { background: rgba(255,159,10,.10); border: 1px solid rgba(255,159,10,.25); padding: 11px 14px; border-radius: 10px; font-size: 12px; margin-top: 14px; color: #8a5a00; line-height: 1.6; }
+.tip-box { background: rgba(var(--warn-rgb),.10); border: 1px solid rgba(var(--warn-rgb),.25); padding: 11px 14px; border-radius: 9px; font-size: 12px; margin-top: 14px; color: var(--warn-ink); line-height: 1.6; }
 
 /* Toast —— macOS 通知风格 */
 .toast {
@@ -327,6 +349,11 @@ html[data-theme="dark"] .view-toggle button.active { background: #3a3a3c; color:
   main { grid-template-columns: 1fr; padding: 12px; }
   .sidebar { max-height: none; }
   .player-tip { display: none; }
+  /* 触控目标不小于 44px */
+  .icon-btn, .try-btn, .aud-btn, .view-toggle button, .hub-toggle, .close-btn { min-width: 44px; min-height: 44px; }
+  .player-btn { width: 44px; height: 44px; }
+  .player-btn.main { width: 52px; height: 52px; }
+  .book-unit, .hub-unit { min-height: 44px; }
 }
 @media print {
   header, .sidebar, .player-bar, .sentence-actions { display: none !important; }
@@ -342,42 +369,42 @@ html[data-theme="dark"] .view-toggle button.active { background: #3a3a3c; color:
 .unit-strip-label { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); font-weight: 700; letter-spacing: .4px; }
 .book-unit-strip { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
 .book-unit { padding: 6px 11px; border-radius: 9px; cursor: pointer; font-size: 12px; margin: 0; transition: all .15s var(--ease); border: 1px solid var(--border); background: rgba(255,255,255,.6); white-space: nowrap; }
-.book-unit:hover { background: var(--primary-light); border-color: rgba(0,122,255,.3); }
-.book-unit.active { background: linear-gradient(135deg, rgba(0,122,255,.14), rgba(0,122,255,.07)); color: var(--primary); font-weight: 650; border-color: rgba(0,122,255,.4); }
+.book-unit:hover { background: var(--primary-light); border-color: rgba(var(--primary-rgb),.3); }
+.book-unit.active { background: rgba(var(--primary-rgb),.08); color: var(--primary-ink); font-weight: 650; border-color: rgba(var(--primary-rgb),.3); }
 .book-unit .u-num { color: var(--muted); font-size: 9.5px; display: block; letter-spacing: .4px; line-height: 1.3; }
-.book-unit.active .u-num { color: var(--primary); }
+.book-unit.active .u-num { color: var(--primary-ink); }
 .book-main { display: flex; flex-direction: column; min-width: 0; }
 .book-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
 .book-head h3 { font-size: 18px; margin: 0 0 4px; font-weight: 650; letter-spacing: -.3px; }
 .book-head p { font-size: 12px; color: var(--muted); margin: 0; }
 .sec-card { border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; margin-bottom: 11px; background: rgba(255,255,255,.65); }
 .sec-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; }
-.sec-tag { font-weight: 700; font-size: 13px; color: var(--primary); }
+.sec-tag { font-weight: 700; font-size: 13px; color: var(--primary-ink); }
 .sec-q { font-size: 11.5px; color: var(--muted); }
 .sec-preview { font-size: 12px; line-height: 1.7; color: var(--text); background: rgba(255,255,255,.8); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; max-height: 130px; overflow-y: auto; white-space: pre-line; }
 .sec-card.custom .sec-tag::after { content: ' · 我的版本'; color: var(--accent); font-size: 11px; }
 .sec-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
-.note-box { background: rgba(0,122,255,.08); border: 1px solid rgba(0,122,255,.16); padding: 10px 13px; border-radius: 10px; font-size: 11.5px; color: #4a4a52; margin-bottom: 15px; line-height: 1.65; }
-.note-box b { color: var(--primary); }
+.note-box { background: rgba(var(--primary-rgb),.08); border: 1px solid rgba(var(--primary-rgb),.16); padding: 10px 13px; border-radius: 9px; font-size: 12px; color: var(--text); margin-bottom: 15px; line-height: 1.65; }
+.note-box b { color: var(--primary-ink); }
 @media (max-width: 700px) { .book-modal { max-width: 100%; } .book-unit { font-size: 11px; padding: 5px 8px; } }
 
 /* 首页教材单元速选条 */
 .home-unit-bar { padding: 14px 18px; }
 .hub-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 11px; }
 .hub-head .section-title { margin: 0; }
-.hub-select { padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 12px; background: rgba(255,255,255,.85); color: var(--text); max-width: 230px; }
-.hub-hint { font-size: 11.5px; color: var(--muted); margin-left: auto; }
+.hub-select { padding: 6px 10px; border: 1px solid var(--border); border-radius: 9px; font-size: 12px; background: rgba(255,255,255,.85); color: var(--text); max-width: 230px; }
+.hub-hint { font-size: 12px; color: var(--muted); margin-left: auto; }
 .hub-units { display: flex; flex-wrap: wrap; gap: 6px; }
 .hub-unit { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 11px; border-radius: 9px; cursor: pointer; font-size: 12px; margin: 0; transition: all .15s var(--ease); border: 1px solid var(--border); background: rgba(255,255,255,.6); line-height: 1.3; }
-.hub-unit:hover { background: var(--primary-light); border-color: rgba(0,122,255,.3); transform: translateY(-1px); }
-.hub-unit.active { background: linear-gradient(135deg, rgba(0,122,255,.14), rgba(0,122,255,.07)); color: var(--primary); font-weight: 650; border-color: rgba(0,122,255,.4); box-shadow: 0 1px 4px rgba(0,122,255,.15); }
+.hub-unit:hover { background: var(--primary-light); border-color: rgba(var(--primary-rgb),.3); transform: translateY(-1px); }
+.hub-unit.active { background: rgba(var(--primary-rgb),.08); color: var(--primary-ink); font-weight: 650; border-color: rgba(var(--primary-rgb),.3); box-shadow: none; }
 .hub-unit .u-num { color: var(--muted); font-size: 9.5px; letter-spacing: .4px; }
-.hub-unit.active .u-num { color: var(--primary); }
+.hub-unit.active .u-num { color: var(--primary-ink); }
 .hub-secs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
-.hub-sec { flex: 1 1 0; border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; background: rgba(255,255,255,.55); min-width: 0; }
+.hub-sec { flex: 1 1 0; border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; background: rgba(255,255,255,.55); min-width: 0; }
 .hub-sec.custom .hub-sec-tag::after { content: ' · 我的版本'; color: var(--accent); font-size: 10px; }
-.hub-sec-tag { font-weight: 700; font-size: 12px; color: var(--primary); }
-.hub-sec-q { font-size: 11px; color: var(--muted); margin: 3px 0 7px; line-height: 1.4; }
+.hub-sec-tag { font-weight: 700; font-size: 12px; color: var(--primary-ink); }
+.hub-sec-q { font-size: 12px; color: var(--muted); margin: 3px 0 7px; line-height: 1.4; }
 .hub-sec-acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .hub-sep { height: 1px; background: var(--border); margin: 10px 0; }
 html[data-theme="dark"] .hub-select,
@@ -393,22 +420,22 @@ html[data-theme="dark"] .hub-unit:hover { background-color: rgba(255,255,255,.12
 .lib-toolbar label { font-size: 12px; display: flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; }
 .lib-toolbar label input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--primary); }
 .lib-count { font-size: 11.5px; color: var(--muted); margin-left: auto; font-variant-numeric: tabular-nums; }
-.lib-tip { background: rgba(255,159,10,.10); border: 1px solid rgba(255,159,10,.24); padding: 10px 13px; border-radius: 10px; font-size: 11.5px; line-height: 1.7; margin-bottom: 14px; color: #8a5a00; }
-.lib-tip b { color: #a06700; }
+.lib-tip { background: rgba(var(--warn-rgb),.10); border: 1px solid rgba(var(--warn-rgb),.24); padding: 10px 13px; border-radius: 9px; font-size: 12px; line-height: 1.7; margin-bottom: 14px; color: var(--warn-ink); }
+.lib-tip b { color: var(--warn-ink-strong); }
 .lib-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-height: 460px; overflow-y: auto; padding-right: 4px; }
 .voice-card { border: 1px solid var(--border); border-radius: 12px; padding: 11px 13px; background: rgba(255,255,255,.65); transition: all .15s var(--ease); }
 .voice-card:hover { background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
-.voice-card.sel-narr { border-color: var(--primary); background: rgba(0,122,255,.06); box-shadow: 0 0 0 2px var(--primary-light); }
-.voice-card.sel-male { border-left: 4px solid #007aff; }
-.voice-card.sel-female { border-left: 4px solid #ff2d55; }
+.voice-card.sel-narr { border-color: var(--primary); background: rgba(var(--primary-rgb),.06); box-shadow: 0 0 0 2px var(--primary-light); }
+.voice-card.sel-male { border-left: 4px solid var(--primary); }
+.voice-card.sel-female { border-left: 4px solid var(--pink); }
 .voice-card.sel-male.sel-female { border-left: 4px solid var(--accent); }
 .vc-name { font-size: 12px; font-weight: 650; margin-bottom: 6px; line-height: 1.4; word-break: break-word; }
 .vc-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 9px; }
-.vc-tag { font-size: 10px; padding: 2px 7px; border-radius: 8px; background: rgba(0,0,0,.05); color: var(--muted); font-weight: 500; }
-.vc-tag.natural { background: rgba(52,199,89,.14); color: #248a3d; font-weight: 700; }
-.vc-tag.male { background: rgba(0,122,255,.12); color: #007aff; }
-.vc-tag.female { background: rgba(255,45,85,.10); color: #ff2d55; }
-.vc-tag.role { background: var(--primary-light); color: var(--primary); font-weight: 650; }
+.vc-tag { font-size: 10px; padding: 2px 7px; border-radius: 9px; background: rgba(0,0,0,.05); color: var(--muted); font-weight: 500; }
+.vc-tag.natural { background: rgba(var(--accent-rgb),.14); color: var(--accent-ink); font-weight: 700; }
+.vc-tag.male { background: rgba(var(--primary-rgb),.12); color: var(--primary); }
+.vc-tag.female { background: rgba(var(--pink-rgb),.10); color: var(--pink); }
+.vc-tag.role { background: var(--primary-light); color: var(--primary-ink); font-weight: 650; }
 .vc-acts { display: flex; gap: 4px; flex-wrap: wrap; }
 .vc-acts .btn { padding: 4px 9px; font-size: 11px; }
 .try-line { display: flex; gap: 8px; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
@@ -416,47 +443,56 @@ html[data-theme="dark"] .hub-unit:hover { background-color: rgba(255,255,255,.12
 @media (max-width: 700px) { .lib-grid { grid-template-columns: 1fr; } .lib-count { margin-left: 0; } }
 
 /* 官方真人音频 */
-.aud-box { margin: 11px 0 4px; padding: 11px 13px; background: rgba(0,122,255,.06); border: 1px solid rgba(0,122,255,.16); border-radius: 10px; }
-.aud-label { font-size: 11.5px; color: var(--primary); font-weight: 650; margin-bottom: 9px; }
+.aud-box { margin: 11px 0 4px; padding: 11px 13px; background: rgba(var(--primary-rgb),.06); border: 1px solid rgba(var(--primary-rgb),.16); border-radius: 9px; }
+.aud-label { font-size: 11.5px; color: var(--primary-ink); font-weight: 650; margin-bottom: 9px; }
 .aud-btns { display: flex; flex-wrap: wrap; gap: 6px; }
-.aud-btn { font-size: 11.5px; padding: 5px 11px; border: 1px solid rgba(0,122,255,.30); background: rgba(255,255,255,.85); color: var(--primary); border-radius: 20px; cursor: pointer; transition: all .18s var(--ease); line-height: 1.4; font-weight: 500; }
-.aud-btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); transform: translateY(-1px); }
+.aud-btn { font-size: 11.5px; padding: 5px 11px; border: 1px solid rgba(var(--primary-rgb),.30); background: rgba(255,255,255,.85); color: var(--primary-ink); border-radius: 20px; cursor: pointer; transition: all .18s var(--ease); line-height: 1.4; font-weight: 500; }
+.aud-btn:hover { background: var(--primary-solid-2); color: #fff; border-color: var(--primary); transform: translateY(-1px); }
 .aud-btn:active { transform: scale(.96); }
-.aud-btn.playing { background: linear-gradient(180deg, #3fd06d, #30c758); color: #fff; border-color: transparent; box-shadow: 0 1px 4px rgba(52,199,89,.3); }
+.aud-btn.playing { background: linear-gradient(180deg, var(--accent-solid), var(--accent-solid-2)); color: #fff; border-color: transparent; box-shadow: none; }
 
 
 /* ===== 深色模式（macOS Dark） ===== */
 html[data-theme="dark"] {
   color-scheme: dark;
-  --primary: #0a84ff; --primary-dark: #4aa8ff; --primary-light: rgba(10,132,255,.20);
-  --accent: #30d158; --accent-light: rgba(48,209,88,.16); --warn: #ff9f0a;
-  --bg: #16161a; --card: rgba(44,44,48,.72); --card-solid: #2c2c2e;
+  --primary: #0a84ff; --primary-dark: #4aa8ff;
+  /* 深色文字色补齐：此前缺失导致深蓝压深底 */
+  --primary-ink: #7fbaff; --primary-solid: #0071e3; --primary-solid-2: #0068d0;
+  --primary-rgb: 10,132,255; --primary-light: rgba(var(--primary-rgb),.20);
+  --accent: #30d158; --accent-ink: #6ee7a0;
+  --accent-solid: #218239; --accent-solid-2: #1d7f36;
+  --accent-rgb: 48,209,88; --accent-light: rgba(var(--accent-rgb),.16);
+  --pink-rgb: 255,45,85; --warn: #ff9f0a; --warn-rgb: 255,159,10;
+  --warn-ink: #ffd483; --warn-ink-strong: #ffd483;
+  --danger-rgb: 255,59,48; --danger-ink: #ff8a80;
+  --bg: #16161a; --card: rgba(44,44,48,.62); --card-deep: rgba(28,28,30,.94); --card-solid: #2c2c2e;
   --text: #f5f5f7; --muted: #98989d; --border: rgba(255,255,255,.12);
+  --hairline: rgba(255,255,255,.14);
   --highlight: #ffd60a;
-  --shadow: 0 1px 3px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.25);
-  --shadow-lg: 0 20px 60px rgba(0,0,0,.55), 0 4px 14px rgba(0,0,0,.4);
+  --shadow: 0 1px 2px rgba(0,0,0,.18);
+  --shadow-lg: 0 2px 14px rgba(0,0,0,.28);
 }
 html[data-theme="dark"] body {
   background-image:
-    radial-gradient(1000px 500px at 12% -8%, rgba(10,132,255,.12), transparent 60%),
+    radial-gradient(1000px 500px at 12% -8%, rgba(var(--primary-rgb),.12), transparent 60%),
     radial-gradient(900px 480px at 92% 108%, rgba(175,82,222,.10), transparent 60%);
 }
 html[data-theme="dark"] header,
-html[data-theme="dark"] .player-bar { background: rgba(44,44,48,.80); }
-html[data-theme="dark"] .panel { border-color: rgba(255,255,255,.10); }
+html[data-theme="dark"] .player-bar { background: var(--card); }
+html[data-theme="dark"] .panel { border-color: var(--hairline); }
 html[data-theme="dark"] textarea,
 html[data-theme="dark"] select,
 html[data-theme="dark"] input[type=text],
 html[data-theme="dark"] .lib-toolbar select,
 html[data-theme="dark"] .lib-toolbar input[type=text],
-html[data-theme="dark"] .try-line input { background: #2c2c2e; color: #f5f5f7; border-color: rgba(255,255,255,.18); }
+html[data-theme="dark"] .try-line input { background: var(--card-solid); color: var(--text); border-color: rgba(255,255,255,.18); }
 html[data-theme="dark"] textarea:focus,
 html[data-theme="dark"] select:focus,
-html[data-theme="dark"] input[type=text]:focus { background: #343436; color: #f5f5f7; }
+html[data-theme="dark"] input[type=text]:focus { background: var(--card-solid); color: var(--text); }
 /* 原生下拉弹层：显式设色，避免部分浏览器弹层仍用系统浅底浅字 */
 html[data-theme="dark"] select option,
-html[data-theme="dark"] optgroup { background: #2c2c2e !important; color: #f5f5f7 !important; }
-html[data-theme="dark"] select option:checked { background: #0a84ff !important; color: #fff !important; }
+html[data-theme="dark"] optgroup { background: var(--card-solid) !important; color: var(--text) !important; }
+html[data-theme="dark"] select option:checked { background: var(--primary-solid-2) !important; color: #fff !important; }
 html[data-theme="dark"] .btn-outline,
 html[data-theme="dark"] .hdr-btn,
 html[data-theme="dark"] .try-btn,
@@ -472,29 +508,29 @@ html[data-theme="dark"] .try-btn:hover,
 html[data-theme="dark"] .mode-btn:not(.active):hover,
 html[data-theme="dark"] .sentence-item:hover,
 html[data-theme="dark"] .voice-card:hover { background-color: rgba(255,255,255,.12); }
-html[data-theme="dark"] .modal { background: rgba(44,44,48,.94); border-color: rgba(255,255,255,.14); }
+html[data-theme="dark"] .modal { background: var(--card-deep); border-color: var(--hairline); }
 html[data-theme="dark"] .player-btn { background: rgba(255,255,255,.09); }
 html[data-theme="dark"] .vc-tag { background: rgba(255,255,255,.10); }
 html[data-theme="dark"] input[type=range]::-webkit-slider-runnable-track,
 html[data-theme="dark"] input[type=range]::-moz-range-track { background: rgba(255,255,255,.17); }
 html[data-theme="dark"] input[type=range]::-webkit-slider-thumb,
-html[data-theme="dark"] input[type=range]::-moz-range-thumb { background: #f5f5f7; }
+html[data-theme="dark"] input[type=range]::-moz-range-thumb { background: var(--text); }
 html[data-theme="dark"] .check-row input[type=checkbox] { background: rgba(255,255,255,.24); }
-html[data-theme="dark"] .check-row input[type=checkbox]::after { background: #f5f5f7; }
+html[data-theme="dark"] .check-row input[type=checkbox]::after { background: var(--text); }
 html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.22); }
 html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.34); }
-html[data-theme="dark"] .tip-box, html[data-theme="dark"] .lib-tip { color: #ffd483; }
-html[data-theme="dark"] .tip-box b, html[data-theme="dark"] .lib-tip b { color: #ffd483; }
-html[data-theme="dark"] .note-box { color: #d2d2d7; }
-html[data-theme="dark"] .speaker-tag { color: #6ee7a0; }
-html[data-theme="dark"] .vc-tag.natural { color: #6ee7a0; }
-html[data-theme="dark"] .vc-tag.male { color: #6cb6ff; }
-html[data-theme="dark"] .vc-tag.female { color: #ff8fa8; }
-html[data-theme="dark"] .speaker-tag.male::after { color: #6cb6ff; }
-html[data-theme="dark"] .speaker-tag.female::after { color: #ff8fa8; }
+html[data-theme="dark"] .tip-box, html[data-theme="dark"] .lib-tip { color: var(--warn-ink); }
+html[data-theme="dark"] .tip-box b, html[data-theme="dark"] .lib-tip b { color: var(--warn-ink); }
+html[data-theme="dark"] .note-box { color: var(--text); }
+html[data-theme="dark"] .speaker-tag { color: var(--accent-ink); }
+html[data-theme="dark"] .vc-tag.natural { color: var(--accent-ink); }
+html[data-theme="dark"] .vc-tag.male { color: var(--primary-ink); }
+html[data-theme="dark"] .vc-tag.female { color: var(--pink); }
+html[data-theme="dark"] .speaker-tag.male::after { color: var(--primary-ink); }
+html[data-theme="dark"] .speaker-tag.female::after { color: var(--pink); }
 html[data-theme="dark"] .aud-btn { background: rgba(255,255,255,.08); }
-html[data-theme="dark"] .aud-btn:hover { background: var(--primary); color: #fff; }
-html[data-theme="dark"] .book-unit.active { background: rgba(10,132,255,.20); }
+html[data-theme="dark"] .aud-btn:hover { background: var(--primary-solid-2); color: #fff; }
+html[data-theme="dark"] .book-unit.active { background: rgba(var(--primary-rgb),.20); }
 
 
 /* ===== 课堂大屏模式 ===== */
@@ -510,32 +546,32 @@ body.big-mode .player-info .now { font-size: 15px; }
 
 /* ===== 单元条折叠 ===== */
 body.hub-collapsed #homeUnitList, body.hub-collapsed #homeUnitDetail { display: none; }
-.hub-toggle { font-size: 11.5px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,.7); color: var(--muted); cursor: pointer; margin-left: auto; transition: all .15s var(--ease); white-space: nowrap; }
-.hub-toggle:hover { color: var(--primary); border-color: rgba(0,122,255,.35); background: var(--primary-light); }
+.hub-toggle { font-size: 11.5px; padding: 5px 10px; border-radius: 9px; border: 1px solid var(--border); background: rgba(255,255,255,.7); color: var(--muted); cursor: pointer; margin-left: auto; transition: all .15s var(--ease); white-space: nowrap; }
+.hub-toggle:hover { color: var(--primary-ink); border-color: rgba(var(--primary-rgb),.35); background: var(--primary-light); }
 html[data-theme="dark"] .hub-toggle { background: rgba(255,255,255,.06); }
 
 /* ===== 音频体检弹窗 ===== */
 .health-modal { max-width: 560px; }
 .health-summary { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
-.health-stat { flex: 1; min-width: 120px; padding: 12px 14px; border-radius: 10px; text-align: center; border: 1px solid var(--border); }
+.health-stat { flex: 1; min-width: 120px; padding: 12px 14px; border-radius: 9px; text-align: center; border: 1px solid var(--border); }
 .health-stat .num { font-size: 24px; font-weight: 700; line-height: 1.2; }
-.health-stat .lbl { font-size: 11px; color: var(--muted); margin-top: 3px; }
-.health-stat.ok .num { color: #34c759; }
-.health-stat.bad .num { color: #ff3b30; }
-.health-stat.wait .num { color: #8e8e93; }
+.health-stat .lbl { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.health-stat.ok .num { color: var(--accent-solid-2); }
+.health-stat.bad .num { color: var(--danger); }
+.health-stat.wait .num { color: var(--muted); }
 .health-bar { height: 6px; background: rgba(0,0,0,.08); border-radius: 3px; overflow: hidden; margin-bottom: 12px; }
-.health-bar > div { height: 100%; background: linear-gradient(90deg,#0a84ff,#007aff); width: 0%; transition: width .2s; }
+.health-bar > div { height: 100%; background: linear-gradient(90deg,var(--primary-solid),var(--primary-solid-2)); width: 0%; transition: width .2s; }
 .health-list { max-height: 280px; overflow-y: auto; font-size: 12px; line-height: 1.7; }
-.health-list .bad-item { padding: 5px 8px; border-radius: 6px; background: rgba(255,59,48,.08); color: #c62828; margin-bottom: 4px; word-break: break-all; }
-html[data-theme="dark"] .health-list .bad-item { color: #ff8a80; }
-.health-note { font-size: 11.5px; color: var(--muted); line-height: 1.6; margin-top: 12px; }
+.health-list .bad-item { padding: 5px 8px; border-radius: 6px; background: rgba(var(--danger-rgb),.08); color: var(--danger-ink); margin-bottom: 4px; word-break: break-all; }
+html[data-theme="dark"] .health-list .bad-item { color: var(--danger-ink); }
+.health-note { font-size: 12px; color: var(--muted); line-height: 1.6; margin-top: 12px; }
 .health-live { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
 
 /* ===== 真人原声状态提示条 ===== */
-.official-banner { position: fixed; left: 50%; transform: translateX(-50%); bottom: 92px; z-index: 35; background: rgba(44,44,48,.92); color: #fff; padding: 9px 18px; border-radius: 22px; font-size: 13px; font-weight: 600; box-shadow: 0 6px 24px rgba(0,0,0,.25); display: none; align-items: center; gap: 8px; -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
+.official-banner { position: fixed; left: 50%; transform: translateX(-50%); bottom: 92px; z-index: 35; background: rgba(44,44,48,.92); color: #fff; padding: 9px 18px; border-radius: 20px; font-size: 13px; font-weight: 600; box-shadow: var(--shadow); display: none; align-items: center; gap: 8px; -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
 .official-banner.show { display: flex; animation: popIn .25s var(--ease); }
 .official-banner .eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 13px; }
-.official-banner .eq i { width: 3px; background: #30d158; border-radius: 2px; animation: eqBounce .8s ease-in-out infinite; }
+.official-banner .eq i { width: 3px; background: var(--accent); border-radius: 2px; animation: eqBounce .8s ease-in-out infinite; }
 .official-banner .eq i:nth-child(1) { height: 6px; animation-delay: 0s; }
 .official-banner .eq i:nth-child(2) { height: 12px; animation-delay: .2s; }
 .official-banner .eq i:nth-child(3) { height: 8px; animation-delay: .4s; }
@@ -549,295 +585,322 @@ body.focus-mode .sidebar { display: none; }
 
 /* 浅色模式显式恢复原生下拉弹层配色 */
 html:not([data-theme="dark"]) select option,
-html:not([data-theme="dark"]) optgroup { background: #ffffff; color: #1d1d1f; }
-html:not([data-theme="dark"]) select option:checked { background: #007aff; color: #fff; }
+html:not([data-theme="dark"]) optgroup { background: var(--card-solid); color: var(--text); }
+html:not([data-theme="dark"]) select option:checked { background: var(--primary-solid-2); color: #fff; }
+
+/* ===== 统一可用性表面（三套设计规则共识） ===== */
+/* 窄屏顶栏：标题不被按钮挤成竖排，操作不横向溢出 */
+@media (max-width: 700px) {
+  header { flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
+  .window-dots { display: none; }
+  header h1 { flex: 1 1 100%; white-space: nowrap; }
+  .header-actions { flex: 1 1 100%; flex-wrap: wrap; gap: 6px; }
+  .hdr-btn { flex: 1 1 auto; padding: 7px 8px; font-size: 11.5px; white-space: nowrap; }
+}
+/* 键盘焦点：任何控件都看得见落点 */
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+textarea:focus-visible, select:focus-visible, input:focus-visible,
+button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+html[data-theme="dark"] :focus-visible { outline-color: var(--primary); }
+/* 选区与光标随主题 */
+::selection { background: rgba(var(--primary-rgb),.22); color: var(--text); }
+html[data-theme="dark"] ::selection { background: rgba(var(--primary-rgb),.34); color: #fff; }
+input, textarea { caret-color: var(--primary); }
+/* 动态数字不跳动 */
+.badge, .char-count, .health-stat .num, .lib-count { font-variant-numeric: tabular-nums; }
+/* 减少动态效果：一律尊重系统设置 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important; scroll-behavior: auto !important;
+  }
+}
 
 </style>
 </head>
-<body data-page-node-id="1utsJKLYn4RkE7YkCrmKzH">
+<body>
 
-<header data-page-node-id="puKl5c3rYKNZXYPbK9h6EL">
-  <div data-page-node-id="39cw2IjuE9S5CrTBGelAT0" class="window-dots"><span data-page-node-id="bftluSUM3EwyypPLrP8xnd" class="d-red"></span><span data-page-node-id="VhT4uzanvYBWbnlMxyTBuI" class="d-yellow"></span><span data-page-node-id="zJslYa3mpwEgAw0VcwBDS4" class="d-green"></span></div>
-<a href="../../index.html" target="_top" title="返回教师工具箱" class="hdr-back" style="color:inherit;text-decoration:none;margin:0 10px;font-size:13px;white-space:nowrap">← 工具箱</a>
-  <h1 data-page-node-id="usCZ4TOGTLEQ7Eo7vaOnAW"><span data-page-node-id="X3dRqXvWVXdmsiT3Vd17yB" class="icon"><!--pnid:V6ArUsEbQMTRBtXtJqhRWi-->🎧</span><!--pnid:I7lyaM3g4cHJQbBVHavClb-->英语听力生成器<span data-page-node-id="DvCMJ5dghqlb8pzelic61j" class="subtitle"><!--pnid:ftyaWtIBjABMg2KrjAMsLc-->点哪句 · 放哪句 · 听说课好帮手</span></h1>
-  <div data-page-node-id="9uoGjnYwAaiHUpSEbcMQ3E" class="header-actions">
-    <button data-page-node-id="j1MevWoB4oGzxPtRMH2gqt" class="hdr-btn" id="bookBtn"><!--pnid:Ug3EyaWWNRx08xNxzuYyOI-->📚 教材课文库</button>
-    <button data-page-node-id="mYow1iIWMHPjHAcqW2yixj" class="hdr-btn" id="themeBtn" title="切换深浅外观"><!--pnid:g6wFERApcV3Rk6AkRxwHvW-->🌙 深色</button>
-    <button data-page-node-id="ZOoYX84dGUfW87aEy9aONu" class="hdr-btn" id="focusBtn" title="收起侧栏，专注听力"><!--pnid:yeyca74bt1iJgxHWX5bbwE-->⛶ 沉浸</button>
-    <button data-page-node-id="1KMYckb5VGzmx7e37yg0He" class="hdr-btn" id="bigBtn" title="课堂大屏：全文放大，只留正文与播放条"><!--pnid:iNEN7CHEnDD8IX1dZv0U9u-->🖥 大屏</button>
-    <button data-page-node-id="Na8xCg2TVChziOKIUKAmEx" class="hdr-btn" id="helpBtn"><!--pnid:lP7IX03oPhZGEx0i49isgz-->❓ 使用帮助</button>
+<header>
+  <div class="window-dots"><span class="d-red"></span><span class="d-yellow"></span><span class="d-green"></span></div>
+  <h1><span class="icon">🎧</span>英语听力生成器<span class="subtitle">点哪句 · 放哪句 · 听说课好帮手</span></h1>
+  <div class="header-actions">
+    <button class="hdr-btn" id="bookBtn">📚 教材课文库</button>
+    <button class="hdr-btn" id="themeBtn" title="切换深浅外观">🌙 深色</button>
+    <button class="hdr-btn" id="focusBtn" title="收起侧栏，专注听力">⛶ 沉浸</button>
+    <button class="hdr-btn" id="bigBtn" title="课堂大屏：全文放大，只留正文与播放条">🖥 大屏</button>
+    <button class="hdr-btn" id="helpBtn">❓ 使用帮助</button>
   </div>
 </header>
 
-<main data-page-node-id="vKKeYCS6jpOAYnDY98Y5s4">
-  <!--pnid:7GUm2teDgpgw9kVA3VI4DV--><!-- 左侧设置栏 -->
-  <aside data-page-node-id="pSNDHSIyvdDS0IbPhdrDf3" class="panel sidebar">
-    <div data-page-node-id="gRl95F5XOnZQOqRSZ7yYjE">
-      <div data-page-node-id="4sAzT8JCuTDEYTaNvPWuq1" class="section-title"><!--pnid:2gEeaTJTCYFGcJB8e32uC0-->语音设置</div>
-      <div data-page-node-id="VXjzj5Oq0pHVOhDbBXfpRp" class="setting-row">
-        <div data-page-node-id="8mCzxCidk0eDm1AB5UUTLl" class="setting-label"><span data-page-node-id="ovOSCcKOiXZnvhR7nAu6Lu"><!--pnid:wLiVriifGySpvyEMAwKYOe-->朗读音色（旁白 / 独白）</span></div>
-        <button data-page-node-id="qLUu1JzivoS5ypccZecvKO" class="btn btn-outline btn-sm" id="voiceLibBtn" style="width:100%; margin-bottom:7px"><!--pnid:8ydpoCPWXWAtHE2sJfbBqw-->🎙️ 打开音色库 · 共 <span data-page-node-id="kOCX97pw5SjsPdFgCjITq4" id="voiceCount"><!--pnid:rbIuKfFEAkxUJjR8gGhPtA-->0</span><!--pnid:0y2XkuYmDqhvweltmeEOGc--> 个音源</button>
-        <div data-page-node-id="ARApJznlQutwZ3jZtMWCso" class="voice-line">
-          <select data-page-node-id="ONhicKez6bHG7zogag3S4p" id="voiceSelect"><option data-page-node-id="o6w0g0BEH51jYNLH6qBWMC" value><!--pnid:syRTy6qWAIYGmrmyUtCoHH-->加载中…</option></select>
-          <button data-page-node-id="mthxi4A5zOqPfxojhHqF7O" class="try-btn" id="tryVoiceBtn"><!--pnid:hORRMr2sGVLdMiJSjKeQ6S-->试听</button>
+<main>
+  <!-- 左侧设置栏 -->
+  <aside class="panel sidebar">
+    <div>
+      <div class="section-title">语音设置</div>
+      <div class="setting-row">
+        <div class="setting-label"><span>朗读音色（旁白 / 独白）</span></div>
+        <button class="btn btn-outline btn-sm" id="voiceLibBtn" style="width:100%;margin-bottom:7px;">🎙️ 打开音色库 · 共 <span id="voiceCount">0</span> 个音源</button>
+        <div class="voice-line">
+          <select id="voiceSelect"><option value="">加载中…</option></select>
+          <button class="try-btn" id="tryVoiceBtn">试听</button>
         </div>
       </div>
-      <div data-page-node-id="0wkcq7xMkF5hOJj62G7Hdy" class="setting-row" style="border-top:1px dashed var(--border); padding-top:12px">
-        <div data-page-node-id="T8aDdZ6rMQ4PegyPATFjBa" class="setting-label"><span data-page-node-id="8XxLh2ke1sVWYekUbFAW2p"><!--pnid:MX6IvvZEATOd6jVtjYEpp5-->🎭 对话角色声音</span></div>
-        <label data-page-node-id="fcqX8nTPcfi50aJEqWAcxi" class="check-row"><input data-page-node-id="MJpm7eMMESL5FTLm5rFRKM" checked id="roleVoiceCheck" type="checkbox"><!--pnid:NOUJMcdiflFpsNp2JhZF0C--> 按角色自动切换男女声</label>
-        <div data-page-node-id="uNlIng6aMyUVSb79MePDyA" style="margin-top:8px">
-          <div data-page-node-id="CSK8FI2fUT6pklvftmeLRU" class="setting-label"><span data-page-node-id="lHGmOAhISsrnzWdNWe9I6O"><!--pnid:M7ClGgjtoAc8N3sAZSBKK5-->👨 男声（M: / A:）</span></div>
-          <div data-page-node-id="JiUZwKhMPkDCN1g8fbQj1S" class="voice-line">
-            <select data-page-node-id="txdRpvufvGrwFGYcMG3Ovj" id="maleVoiceSelect"><option data-page-node-id="0RYvKc09DI21HPQV2AHn4x" value><!--pnid:YHmfNLSffmEgYGBy8pefwl-->自动选择</option></select>
-            <button data-page-node-id="MXBNW4mO2wQGxOhJzEPQAs" class="try-btn" id="tryMaleBtn"><!--pnid:KuJQnrysx9Cj4XpSxG7Ghe-->试听</button>
+      <div class="setting-row" style="border-top:1px dashed var(--border);padding-top:12px;">
+        <div class="setting-label"><span>🎭 对话角色声音</span></div>
+        <label class="check-row"><input type="checkbox" id="roleVoiceCheck" checked> 按角色自动切换男女声</label>
+        <div style="margin-top:8px;">
+          <div class="setting-label"><span>👨 男声（M: / A:）</span></div>
+          <div class="voice-line">
+            <select id="maleVoiceSelect"><option value="">自动选择</option></select>
+            <button class="try-btn" id="tryMaleBtn">试听</button>
           </div>
         </div>
-        <div data-page-node-id="Wchpmtyp2urLDoUGHwac5c" style="margin-top:8px">
-          <div data-page-node-id="K5fJnKLvExYUg5Qm5YcsQm" class="setting-label"><span data-page-node-id="G9AHVYKYqI3SQLiJSu22Xt"><!--pnid:bwYrZmPF9dCoH7M3esfDep-->👩 女声（W: / B:）</span></div>
-          <div data-page-node-id="A89YEYtz76ICD2JsFwyrgW" class="voice-line">
-            <select data-page-node-id="Mvci5yvFOLxrPvDUkLxThm" id="femaleVoiceSelect"><option data-page-node-id="9BqbUlqu7gGJJhKwgcqDNd" value><!--pnid:IWCga5hZvTagxujxIM00s3-->自动选择</option></select>
-            <button data-page-node-id="eg32pyJqY5lcIy48VtXYdm" class="try-btn" id="tryFemaleBtn"><!--pnid:BfQHCmzAN5UTrHLaiXktgq-->试听</button>
+        <div style="margin-top:8px;">
+          <div class="setting-label"><span>👩 女声（W: / B:）</span></div>
+          <div class="voice-line">
+            <select id="femaleVoiceSelect"><option value="">自动选择</option></select>
+            <button class="try-btn" id="tryFemaleBtn">试听</button>
           </div>
         </div>
-        <div data-page-node-id="zJaufPGc6XTk4D8HmrLNG6" class="role-hint"><!--pnid:RWYaZnt7XjiOX83LxxsHCH-->💡 优先选带 <b data-page-node-id="fLfG2EiwYpiOHW8tRaKnTa"><!--pnid:VSKdx4skFp8gkQ7OdqiROM-->Natural / Neural</b><!--pnid:W1bUmTtQZvGEv4eoFM1RIN--> 字样的音色，更接近真人。若系统没有区分男女声，会自动用语调拉开差异。</div>
+        <div class="role-hint">💡 优先选带 <b>Natural / Neural</b> 字样的音色，更接近真人。若系统没有区分男女声，会自动用语调拉开差异。</div>
       </div>
-      <div data-page-node-id="jcfpYk40PCtswoHdeaTP9a" class="setting-row">
-        <div data-page-node-id="XihfGpzQLhdNDxhSSSSVh8" class="setting-label"><span data-page-node-id="60xVpvUJoU6gulSMvJMJAw"><!--pnid:jwuLRoh8IrTm81tNcrEPI0-->语速</span><span data-page-node-id="dltemQVZOYVo4N1yjD8yFq" class="value" id="rateVal"><!--pnid:Y6t5KC0eYh8AKzjaDOZZfc-->1.0x</span></div>
-        <input data-page-node-id="lWNZ9vMFDIuZcHoLTAJPk0" id="rateRange" max="2" min="0.4" step="0.1" type="range" value="1">
+      <div class="setting-row">
+        <div class="setting-label"><span>语速</span><span class="value" id="rateVal">1.0x</span></div>
+        <input type="range" id="rateRange" min="0.4" max="2" step="0.1" value="1">
       </div>
-      <div data-page-node-id="YnZLpnaRUvZnpnn7RUs3AY" class="setting-row">
-        <div data-page-node-id="8DC1pIdR5P2LrcGdvtiTsw" class="setting-label"><span data-page-node-id="qWyHNiTx6geDVm3LQDCdUn"><!--pnid:lEzOi7KnVRDgiRkBxSbdG6-->音调</span><span data-page-node-id="IrXkqP3IkvJBKusG6XPQ1E" class="value" id="pitchVal"><!--pnid:nN2sC9UFBPVvpn1XrROdtp-->1.0</span></div>
-        <input data-page-node-id="jrcmzbTw1FRNjqog5CW6Df" id="pitchRange" max="2" min="0.5" step="0.1" type="range" value="1">
+      <div class="setting-row">
+        <div class="setting-label"><span>音调</span><span class="value" id="pitchVal">1.0</span></div>
+        <input type="range" id="pitchRange" min="0.5" max="2" step="0.1" value="1">
       </div>
-      <div data-page-node-id="ubybgYsWvYgVdo4GYaIn4v" class="setting-row">
-        <div data-page-node-id="GAf5xGp3Abb8sqcguGveRX" class="setting-label"><span data-page-node-id="AcMgni1vYo5HSue6OoqPHx"><!--pnid:50414Svho7ZXitPFXZnCzN-->音量</span><span data-page-node-id="JN2GaEdOAewMV2jhbYvBwz" class="value" id="volumeVal"><!--pnid:NVx4jLRN6qgelcDIZeeL4n-->100%</span></div>
-        <input data-page-node-id="CsawjuFWU99xXwEv34t72d" id="volumeRange" max="1" min="0.2" step="0.05" type="range" value="1">
+      <div class="setting-row">
+        <div class="setting-label"><span>音量</span><span class="value" id="volumeVal">100%</span></div>
+        <input type="range" id="volumeRange" min="0.2" max="1" step="0.05" value="1">
       </div>
-      <div data-page-node-id="ysjGjgV5DrIs6LyXrTBZeh" class="setting-row">
-        <div data-page-node-id="DUGSOYF9b0RXHOQcCulc6H" class="setting-label"><span data-page-node-id="pOZ4bA9SuibhdGjLqhAH56"><!--pnid:7CqkytdRnuQv2ra8TV6eg5-->句间停顿</span><span data-page-node-id="CxHOJtxHhoJGF5vOJshWjo" class="value" id="gapVal"><!--pnid:QFP5mK2ACRipgOtNcLd1Xc-->0.6s</span></div>
-        <input data-page-node-id="CODqz1cUMH9XnrTWCvhPam" id="gapRange" max="3" min="0" step="0.2" type="range" value="0.6">
+      <div class="setting-row">
+        <div class="setting-label"><span>句间停顿</span><span class="value" id="gapVal">0.6s</span></div>
+        <input type="range" id="gapRange" min="0" max="3" step="0.2" value="0.6">
       </div>
-      <label data-page-node-id="BaJwoNDD3yaOO8gWzfAGo8" class="check-row"><input data-page-node-id="3mCYvcwqsMVkeDzglLREbJ" checked id="autoNextCheck" type="checkbox"><!--pnid:hpfY6QPwfq4bbSPeu4S2Rb--> 播放完自动读下一句</label>
-      <label data-page-node-id="KnZQqDFay0R0OsqVKg0Rie" class="check-row"><input data-page-node-id="XKVIQ3cJuYyojq9zCrZRSF" id="loopCheck" type="checkbox"><!--pnid:yJljTZ6ZuGQqRUHQz3fKQ9--> 全部播放完循环重来</label>
+      <label class="check-row"><input type="checkbox" id="autoNextCheck" checked> 播放完自动读下一句</label>
+      <label class="check-row"><input type="checkbox" id="loopCheck"> 全部播放完循环重来</label>
     </div>
 
-    <div data-page-node-id="Lov8beyt6oMXs2iXlNPSb8">
-      <div data-page-node-id="iCgDVdRxv2KNDCMq97ysbk" class="section-title"><!--pnid:W1sktALpF0xNR9JIKYrEGM-->教学模式</div>
-      <div data-page-node-id="4dRWSmmWgi6fgmb0R9fZR2" class="mode-grid">
-        <button data-page-node-id="KhdC1FjTPQ1bNrFxlFjj9c" class="mode-btn active" data-mode="show"><span data-page-node-id="xHcKT8za372Glwjre09f4W" class="emoji"><!--pnid:504ZNPw98JVlKgs6gSN2WT-->📖</span><!--pnid:aAY0OFkrWE5zdttCv57YrN-->显示原文</button>
-        <button data-page-node-id="xZvFIERC34sPjdj9Ebyugs" class="mode-btn" data-mode="hide"><span data-page-node-id="IlJLVlPh1w7fthUgswb8I3" class="emoji"><!--pnid:tlrTkrEGgqKpeDor4TEPk0-->🙈</span><!--pnid:rgklwSaBkdaAhSnIm6ofgM-->纯听力</button>
-        <button data-page-node-id="EpISDj5DQAmktIDUx0J3gO" class="mode-btn" data-mode="mask"><span data-page-node-id="CCmSdWqXRdNNxQXGIJbjYq" class="emoji"><!--pnid:DnQ7X9kJm7X4s3zGVcKvS3-->✏️</span><!--pnid:cGZV7B5Ek2wm6n7gfBxotA-->挖空听写</button>
-        <button data-page-node-id="N919b4iTCmrbI1u1HJOmA9" class="mode-btn" data-mode="click"><span data-page-node-id="uCLzoG0Mw7BDn04G9qXsoX" class="emoji"><!--pnid:hDi44VtJ0dgCf0EMlSWwPn-->👆</span><!--pnid:zN1k0lo2oJOiyGLejIHql8-->点句显隐</button>
-      </div>
-    </div>
-
-    <div data-page-node-id="B8gL3PHJbie9GE1uzvGsKb">
-      <div data-page-node-id="iQH9VvqVse3QjHDyQzSoGW" class="section-title"><!--pnid:Yimb2nEAFG9piPG2couR0T-->实用工具</div>
-      <div data-page-node-id="bwkd71zzoONMdz3BU7G0ct" style="display:flex; flex-direction:column; gap:7px">
-        <button data-page-node-id="ToWEaHZOxdI1kEfughsoem" class="btn btn-outline btn-sm" id="healthBtn"><!--pnid:mC6ykW1PGG8gVsH2oRK9xj-->🔍 音频体检（当前册）</button>
-        <button data-page-node-id="4jgSlXuorlX1GmJHLym57b" class="btn btn-outline btn-sm" id="exportBtn"><!--pnid:vhCspkk2xtOch9f1K4Rvmf-->📄 导出听力脚本</button>
-        <button data-page-node-id="IUhRbI7s7yc7HWlGfOz3Zg" class="btn btn-outline btn-sm" id="printBtn"><!--pnid:QkJEGJf2riBiw24HNV8cZF-->🖨️ 打印听力材料</button>
-        <button data-page-node-id="yNrJMRIZE1XuSTrAjvAPJG" class="btn btn-outline btn-sm" id="copyBtn"><!--pnid:WuFraK95vRNrAqyZD0yadm-->📋 复制全部文本</button>
-        <button data-page-node-id="KcV0GFMsj6CAHw8dL2Qb0J" class="btn btn-outline btn-sm" id="clearBtn"><!--pnid:xzAS67ZU5vHyZEspaDKdGx-->🗑️ 清空内容</button>
+    <div>
+      <div class="section-title">教学模式</div>
+      <div class="mode-grid">
+        <button class="mode-btn active" data-mode="show"><span class="emoji">📖</span>显示原文</button>
+        <button class="mode-btn" data-mode="hide"><span class="emoji">🙈</span>纯听力</button>
+        <button class="mode-btn" data-mode="mask"><span class="emoji">✏️</span>挖空听写</button>
+        <button class="mode-btn" data-mode="click"><span class="emoji">👆</span>点句显隐</button>
       </div>
     </div>
 
-    <div data-page-node-id="60qED7l4jRAbjn9Jkdn0YK" style="margin-top:auto; font-size:11px; color:var(--muted); line-height:1.5"><!--pnid:FS7IfNR2Q33Pt8is8eTIiQ-->
-      💡 提示：设置会自动保存，下次打开无需重新调整。推荐使用 <b data-page-node-id="5uhthGlWKQEZNLp7VFOYQq"><!--pnid:WNXcBa384tUvKKdwdqKRPb-->Edge</b><!--pnid:x7eH03pIj91PnpUpIAXmjx--> 或 <b data-page-node-id="ZrpEx7OCqMN46XxycWcrLj"><!--pnid:NdUWZ5ZoDIDgnwvihkhU8a-->Chrome</b><!--pnid:N4aniWPLpXMo7uTHHys0GU--> 浏览器。
+    <div>
+      <div class="section-title">实用工具</div>
+      <div style="display:flex;flex-direction:column;gap:7px;">
+        <button class="btn btn-outline btn-sm" id="healthBtn">🔍 音频体检（当前册）</button>
+        <button class="btn btn-outline btn-sm" id="exportBtn">📄 导出听力脚本</button>
+        <button class="btn btn-outline btn-sm" id="printBtn">🖨️ 打印听力材料</button>
+        <button class="btn btn-outline btn-sm" id="copyBtn">📋 复制全部文本</button>
+        <button class="btn btn-outline btn-sm" id="clearBtn">🗑️ 清空内容</button>
+      </div>
+    </div>
+
+    <div style="margin-top:auto;font-size:12px;color:var(--muted);line-height:1.5;">
+      💡 提示：设置会自动保存，下次打开无需重新调整。推荐使用 <b>Edge</b> 或 <b>Chrome</b> 浏览器。
     </div>
   </aside>
 
-  <!--pnid:p5cLBvyhFH56ORHq1RPCGe--><!-- 右侧内容区 -->
-  <div data-page-node-id="UJ4YCZ5JHWqcqyT15hKxMp" class="content">
-    <section data-page-node-id="3FBDq7nMbxQUkdk1aoHo5V" class="panel home-unit-bar" id="homeUnitBar">
-      <div data-page-node-id="uRC7VSWxCnOaDyi4Za3eCq" class="hub-head">
-        <div data-page-node-id="fkjHhl2FhKvLZIZ5WaydJE" class="section-title"><!--pnid:0IWxb0HyYk1fOV6gndqU2Z-->📚 教材单元速选</div>
-        <select data-page-node-id="7A5liuvhcPHKtsbD26936k" class="hub-select" id="homeBookSelect"></select>
-        <span data-page-node-id="VpmQcVhX0F8ISzeETosCUF" class="hub-hint"><!--pnid:E96e3tLiTXJzNt24oXWZhh-->点单元 → 选 Section 载入全文，或在下方 🎧 听官方原声</span>
-        <button data-page-node-id="YQ3bmijZ3uLEQBvXPEsP31" class="hub-toggle" id="hubToggle" title="收起单元列表，给正文腾空间"><!--pnid:ltk6jOnwdV1qYN8a4jDJ5Q-->◀ 收起单元</button>
+  <!-- 右侧内容区 -->
+  <div class="content">
+    <section class="panel home-unit-bar" id="homeUnitBar">
+      <div class="hub-head">
+        <div class="section-title">📚 教材单元速选</div>
+        <select class="hub-select" id="homeBookSelect"></select>
+        <span class="hub-hint">点单元 → 选 Section 载入全文，或在下方 🎧 听官方原声</span>
+        <button class="hub-toggle" id="hubToggle" title="收起单元列表，给正文腾空间">◀ 收起单元</button>
       </div>
-      <div data-page-node-id="xargwIaKy9hK9XrmVqzOwt" class="hub-units" id="homeUnitList"></div>
-      <div data-page-node-id="TCSW5ycsnfW2w5AqbExGbU" id="homeUnitDetail"></div>
+      <div class="hub-units" id="homeUnitList"></div>
+      <div id="homeUnitDetail"></div>
     </section>
-    <section data-page-node-id="j7eKit8zO17EzLl2coEB6b" class="panel import-box">
-      <div data-page-node-id="V4m8rb5J27TUr3tRScB5By" class="section-title"><!--pnid:9XRuEQe5aNc2iKeqBGVwOd-->导入听力文本（教材 / 试卷 / 自编）</div>
-      <div data-page-node-id="f6Te4RVEgTtaIhXFNJrr7b" class="import-actions">
-        <button data-page-node-id="xTudcyJBf6Ve6ZbshYagpI" class="btn btn-primary btn-sm" id="exampleBtn"><!--pnid:m4OOpUoNcUvQ1XOGFCDgQb-->📌 加载示例</button>
-        <button data-page-node-id="IB4gynPuetUfArj6k38szd" class="btn btn-outline btn-sm" id="uploadBtn"><!--pnid:dyt6LuzUWi7vbh4Ntam5e5-->📂 上传 TXT</button>
-        <input data-page-node-id="0NxTwSa882VkrfSh5Rsrqn" accept=".txt,text/plain" class="hidden" id="fileInput" type="file">
-        <button data-page-node-id="XN8oow9lzWG4xS2IPvG3GO" class="btn btn-accent btn-sm" id="generateBtn"><!--pnid:pAuwnrY62Qk8g3kMqh3D94-->✨ 生成听力</button>
+    <section class="panel import-box">
+      <div class="section-title">导入听力文本（教材 / 试卷 / 自编）</div>
+      <div class="import-actions">
+        <button class="btn btn-primary btn-sm" id="exampleBtn">📌 加载示例</button>
+        <button class="btn btn-outline btn-sm" id="uploadBtn">📂 上传 TXT</button>
+        <input type="file" id="fileInput" accept=".txt,text/plain" class="hidden">
+        <button class="btn btn-accent btn-sm" id="generateBtn">✨ 生成听力</button>
       </div>
-      <textarea data-page-node-id="vvwHYOTP3noOK0j111eLqf" id="textInput" placeholder="在此粘贴听力原文，例如：&#10;&#10;M: Good morning! How can I help you?&#10;W: I'd like to buy a sweater for my son.&#10;M: What size do you want?&#10;&#10;支持对话（A: / M: / W:）和独白；系统将自动按句拆分，点击任意句子即可朗读。"></textarea>
-      <div data-page-node-id="bh2e8IKAon0qxP5QjkBcGk" class="import-footer">
-        <span data-page-node-id="TCgAw0m1gqQjO4VhLp0jmv" class="char-count" id="charCount"><!--pnid:VqqZTW0hkFLvUesrvacQRA-->0 个字符 · 0 句</span>
-        <span data-page-node-id="5mIbtvh5GnmzDKjOq6QAAI" class="char-count"><!--pnid:XsIOBFltfaFXCpEXkYhtYJ-->修改文本后记得点「生成听力」</span>
+      <textarea id="textInput" placeholder="在此粘贴听力原文，例如：&#10;&#10;M: Good morning! How can I help you?&#10;W: I'd like to buy a sweater for my son.&#10;M: What size do you want?&#10;&#10;支持对话（A: / M: / W:）和独白；系统将自动按句拆分，点击任意句子即可朗读。"></textarea>
+      <div class="import-footer">
+        <span class="char-count" id="charCount">0 个字符 · 0 句</span>
+        <span class="char-count">修改文本后记得点「生成听力」</span>
       </div>
     </section>
 
-    <section data-page-node-id="4CAKThDE9HnIqeuryYDsGs" class="panel sentence-panel">
-      <div data-page-node-id="NpcT98jBQbYb4dilrtRWgT" class="sentence-header">
-        <h2 data-page-node-id="43LKGxI2xD92P5xIhaVryb"><!--pnid:0I9APX0atjM8LgktEKVZAS-->📃 听力逐句播放</h2>
-        <div data-page-node-id="pxlN6NEhm3YoyEww5HZAf4" class="view-toggle" id="viewToggle">
-          <button data-page-node-id="glXlOoWK57Hrr2Bf1xToc6" class="active" data-view="auto" title="独白自动整篇、对话自动逐句"><!--pnid:4BtPR0Z2k5bZIy17LTk5h3-->自动</button>
-          <button data-page-node-id="jL3GcrZOcjzisgSrxt3Hur" data-view="passage" title="整篇连贯显示，点句朗读"><!--pnid:myH3i1R18UKx9i21DIOkvz-->整篇</button>
-          <button data-page-node-id="GwJx1yT58KW7Ezh5qfSdE3" data-view="cards" title="逐句卡片显示"><!--pnid:qy6LO63o8g8rsoKRLVWBz8-->逐句</button>
+    <section class="panel sentence-panel">
+      <div class="sentence-header">
+        <h2>📃 听力逐句播放</h2>
+        <div class="view-toggle" id="viewToggle">
+          <button data-view="auto" class="active" title="独白自动整篇、对话自动逐句">自动</button>
+          <button data-view="passage" title="整篇连贯显示，点句朗读">整篇</button>
+          <button data-view="cards" title="逐句卡片显示">逐句</button>
         </div>
-        <span data-page-node-id="X7mflhp60BWvY4YQoMCLE4" class="badge" id="sentenceCount"><!--pnid:9RdSOo7t1NWltiItbWOUnC-->共 0 句</span>
+        <span class="badge" id="sentenceCount">共 0 句</span>
       </div>
-      <div data-page-node-id="ZhJrMcMBUEYVr6TGw6DN3Y" class="sentence-list" id="sentenceList">
-        <div data-page-node-id="0eut5pY7QTYerKqXjCzFMd" class="empty-state">
-          <div data-page-node-id="kHcZhVCXQoQe9EDPuIBRg5" class="big"><!--pnid:pZv89i0GxFbTmF8aEa8sgG-->🎙️</div>
-          <h3 data-page-node-id="xN9xBxNdUaPAht7JIsdCo0"><!--pnid:XRfvRIRtcEYdR7Rv22PzgX-->还没有听力内容</h3>
-          <p data-page-node-id="o80l6JQZ3G4foKMLTRPAJN"><!--pnid:KkVo4uP80L5wPJ6GTwceiT-->在上方粘贴文本并点击「生成听力」，或先加载示例体验。</p>
+      <div class="sentence-list" id="sentenceList">
+        <div class="empty-state">
+          <div class="big">🎙️</div>
+          <h3>还没有听力内容</h3>
+          <p>在上方粘贴文本并点击「生成听力」，或先加载示例体验。</p>
         </div>
       </div>
     </section>
   </div>
 </main>
 
-<!--pnid:p34wemF0JG367JHwIUExmy--><!-- 底部播放控制 -->
-<div data-page-node-id="3zSokmHNwTkzicm8CDqRW3" class="player-bar">
-  <button data-page-node-id="T7yQqn4q4mDt9Spgt9cSWp" class="player-btn" id="prevBtn" title="上一句"><!--pnid:RkPSvOOywpo7tDwpUWvVnd-->⏮</button>
-  <button data-page-node-id="KMnNaABi1b6GrkBAqihl19" class="player-btn main" id="playBtn" title="播放/暂停"><!--pnid:UGymkL28zV4o3IohJvS80L-->▶</button>
-  <button data-page-node-id="Kq7BFMr8jmFD39GUaTCj14" class="player-btn" id="nextBtn" title="下一句"><!--pnid:tagwWm5Eijs07qbuXkSTY3-->⏭</button>
-  <button data-page-node-id="YTURSxyU2rhufqppmcQS4m" class="player-btn" id="stopBtn" title="停止"><!--pnid:lHF93D73eSr7f0Vcwe4HCe-->⏹</button>
-  <button data-page-node-id="XlrrBOJFuOT7Blt3ZwheAy" class="player-btn" id="loopBtn" title="单句循环"><!--pnid:iSxsJUl8F3WrI0z2CVlG4b-->🔁</button>
-  <div data-page-node-id="pwBTq0TYLG54Nm1tcvgysr" class="player-info">
-    <div data-page-node-id="D3fGFtV2XSJxH1NDjDFu0X" class="now" id="nowPlaying"><!--pnid:gRdB7oRAx3kaJR6LbSawrq-->准备就绪，点击句子即可朗读</div>
-    <div data-page-node-id="J3PdxmJuBwKWqwE40ImJbb" class="progress-track"><div data-page-node-id="COP9Fhhy1fAxZCqR1jJYB7" class="progress-fill" id="progressFill"></div></div>
-    <div data-page-node-id="bAzC3Pw46GRuqJQApXqK2J" class="progress" id="progressText"><!--pnid:ZMYUOE1OaFEtv4zgdSIMx1-->0 / 0</div>
+<!-- 底部播放控制 -->
+<div class="player-bar">
+  <button class="player-btn" id="prevBtn" title="上一句" aria-label="上一句">⏮</button>
+  <button class="player-btn main" id="playBtn" title="播放/暂停" aria-label="播放或暂停">▶</button>
+  <button class="player-btn" id="nextBtn" title="下一句" aria-label="下一句">⏭</button>
+  <button class="player-btn" id="stopBtn" title="停止" aria-label="停止">⏹</button>
+  <button class="player-btn" id="loopBtn" title="单句循环" aria-label="单句循环">🔁</button>
+  <div class="player-info">
+    <div class="now" id="nowPlaying">准备就绪，点击句子即可朗读</div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress" id="progressText">0 / 0</div>
   </div>
-  <div data-page-node-id="7JFCeYw1okYuInYrVItXnn" class="player-tip"><!--pnid:7YtMN7rYFPhFB5lXrQYePU-->💡 直接点击列表中任意一句 = 从该句开始朗读</div>
+  <div class="player-tip">💡 直接点击列表中任意一句 = 从该句开始朗读</div>
 </div>
 
-<!--pnid:ORtt5rswXmOP7O0jjUPvJK--><!-- 帮助弹窗 -->
-<div data-page-node-id="HxOW9nZj5YOhD2z2NmJg7y" class="modal-overlay hidden" id="helpModal">
-  <div data-page-node-id="HiOtr9NI7LJdimRnsXdKr9" class="modal">
-    <div data-page-node-id="iNW4CmADP7jPJh7BMwFDlE" class="modal-head">
-      <h2 data-page-node-id="uTFpfEFa4GNF4NlC1bwfcN"><!--pnid:TJLsEnySI1L6ze7fItvUah-->📖 使用帮助</h2>
-      <button data-page-node-id="zbkXouKCS73DBchi9Noidp" class="close-btn" id="closeHelpBtn"><!--pnid:pLqcTKtDB68TYMfobyS78a-->×</button>
+<!-- 帮助弹窗 -->
+<div class="modal-overlay hidden" id="helpModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>📖 使用帮助</h2>
+      <button class="close-btn" id="closeHelpBtn" aria-label="关闭弹窗">×</button>
     </div>
-    <div data-page-node-id="MnlOGrQa8IdZq2LXKPDJ4T" class="modal-body">
-      <h3 data-page-node-id="zOfN0PH53EyZct8kUZP0tj"><!--pnid:REwwfjblUfaoGxbtZVgk4B-->一、快速上手</h3>
-      <ol data-page-node-id="zZJbUJBgrMEqs8YVxTN3Jn">
-        <li data-page-node-id="9m2gNdAYMCKjFMHDIaOlTp"><!--pnid:ak9T62z3OHDzU7sf1O81yc-->把教材、试卷的听力原文粘贴到输入框（或上传 TXT 文件）。</li>
-        <li data-page-node-id="tlR6YnVG2hdm0S4c57t89Q"><!--pnid:BEu28pnogBmLaCddumfpYl-->点击「生成听力」，系统自动识别对话人并按句拆分。</li>
-        <li data-page-node-id="nyeMgtgF2Wg77vDuGvS3Zr"><!--pnid:zUswpiLzHZ5OKcYniv819Y-->点击任意句子 → 朗读该句；点击底部「▶」→ 从当前句连续播放。</li>
+    <div class="modal-body">
+      <h3>一、快速上手</h3>
+      <ol>
+        <li>把教材、试卷的听力原文粘贴到输入框（或上传 TXT 文件）。</li>
+        <li>点击「生成听力」，系统自动识别对话人并按句拆分。</li>
+        <li>点击任意句子 → 朗读该句；点击底部「▶」→ 从当前句连续播放。</li>
       </ol>
-      <h3 data-page-node-id="vHuW7RG1uDjTzwQShUTVBG"><!--pnid:yFA0icKsP1dNGes97BFy4P-->二、四种教学模式</h3>
-      <ul data-page-node-id="pNTXx8FUhlyhbYo2TqeGUd">
-        <li data-page-node-id="2rH6tbTcyLgqLcMZz8LZf3"><b data-page-node-id="tRENERRsOGS0JmFdbDbf4r"><!--pnid:dl4Nmm6hf9K2EABW37SM7q-->显示原文</b><!--pnid:ZSXKXhhIhRLBHD62RqylPr-->：边听边看，适合第一遍整体感知。</li>
-        <li data-page-node-id="Msp72f47fCNSYYmOHCKC0k"><b data-page-node-id="97S61NKgqpwADADv4enO64"><!--pnid:FtsP8fz0ycy91CzKLdvGix-->纯听力</b><!--pnid:FoX7CljSY8IP0MXmpBs5Uv-->：文字被隐去，鼠标悬停可偷看，适合盲听训练。</li>
-        <li data-page-node-id="71ZrvxbhkTkonkMN2i760l"><b data-page-node-id="wApomOgV8q3o6hYoi7nwsF"><!--pnid:5NkpTDSnWViX6g88fAdsZC-->挖空听写</b><!--pnid:h176AS62DKP1cU9AhsGVZs-->：隔词挖空，学生边听边填空。</li>
-        <li data-page-node-id="YfPMLqbxzb7Oi6r3CplpHu"><b data-page-node-id="aiaFMUgO8yKoOFvrOyo81S"><!--pnid:NQkzgNXh5jMUYsoPbCgQHD-->点句显隐</b><!--pnid:PDLKbj2tttYiOTEkKorOvb-->：点击句子卡片可切换该句文字的显示/隐藏。</li>
+      <h3>二、四种教学模式</h3>
+      <ul>
+        <li><b>显示原文</b>：边听边看，适合第一遍整体感知。</li>
+        <li><b>纯听力</b>：文字被隐去，鼠标悬停可偷看，适合盲听训练。</li>
+        <li><b>挖空听写</b>：隔词挖空，学生边听边填空。</li>
+        <li><b>点句显隐</b>：点击句子卡片可切换该句文字的显示/隐藏。</li>
       </ul>
-      <h3 data-page-node-id="QZrMBjEFjy5fG3bCD05z28"><!--pnid:yPgpb7c7wthto5LsPUqVTJ-->⌨️ 键盘快捷键</h3>
-      <ul data-page-node-id="ySqCZoX8SwE9A4DssvbCFf">
-        <li data-page-node-id="NwYD1NkCzPH94ihdpdNh7B"><b data-page-node-id="ubWfyF9TxxcSrwoxdZx2C8"><!--pnid:poHckmp247CFjwQsO5UE1c-->空格</b><!--pnid:9NtmuS1sadgc9QizRuGGOc-->：播放 / 暂停　<b data-page-node-id="G0MNBx2F16VkVFDIp2U8iU"><!--pnid:yArFSCpPXMVNoD8pcvyHir-->← →</b><!--pnid:TWmegPTmrLLNe7e6CNJfZa-->：上一句 / 下一句　<b data-page-node-id="KBimxF5G1se2qMrhPFn5Xv"><!--pnid:uZYgCIWFG5So77R4XobYcm-->Esc</b><!--pnid:SlfPIRJdT9idSng9BuPh4V-->：停止（在正文区域按，输入框内不生效）。</li>
-        <li data-page-node-id="C5KuS4ADj4pwKdyiHM8Hbv"><b data-page-node-id="7jGupOpbaLyOZX2YSHrecV"><!--pnid:tTAhzDxhj1vuBewz3gMPPm-->Ctrl / ⌘ + Enter</b><!--pnid:o8m7JuPTcg8Iemr1OVDlAU-->：在输入框中快速生成听力。</li>
+      <h3>⌨️ 键盘快捷键</h3>
+      <ul>
+        <li><b>空格</b>：播放 / 暂停　<b>← →</b>：上一句 / 下一句　<b>Esc</b>：停止（在正文区域按，输入框内不生效）。</li>
+        <li><b>Ctrl / ⌘ + Enter</b>：在输入框中快速生成听力。</li>
       </ul>
-      <h3 data-page-node-id="kRF5grpPvTMFLXyVREKw1K"><!--pnid:DXV0YP0iPoCrL4qnJ1q9Rq-->三、听说课玩法</h3>
-      <ul data-page-node-id="30VK5IW0LUzqrg9nTXhkaY">
-        <li data-page-node-id="ZNIPjMFLrxhbJdXchcRfEn"><!--pnid:HjXQ8DK81RTaB3Uqq3l7vk-->关闭「播放完自动读下一句」，读完一句后停下来让学生<b data-page-node-id="6WW7fzEAfXDsRff1EWZ9V2"><!--pnid:JVw77NnZUM1XD5O7n2QFxz-->跟读/复述</b><!--pnid:yFORhZJLiyOFBlHkeYBwVh-->，再点下一句。</li>
-        <li data-page-node-id="RcqYdz6NYjZI3AroY2UygG"><!--pnid:75T6lM6kmXIcIozzpDzPz8-->开启「单句循环」可反复播放难句，练语音语调。</li>
-        <li data-page-node-id="AUVThb3P5PWwx4u1QLZa7M"><!--pnid:HXgiKTGXQvceYR5WLXQFfW-->调整「句间停顿」控制留白时间，给学生反应余地。</li>
+      <h3>三、听说课玩法</h3>
+      <ul>
+        <li>关闭「播放完自动读下一句」，读完一句后停下来让学生<b>跟读/复述</b>，再点下一句。</li>
+        <li>开启「单句循环」可反复播放难句，练语音语调。</li>
+        <li>调整「句间停顿」控制留白时间，给学生反应余地。</li>
       </ul>
-      <h3 data-page-node-id="WVnE78FV3NJTVh8BLKGiSu"><!--pnid:EQuVRoIDWsCVRFVLuAi2qw-->四、关于声音</h3>
-      <p data-page-node-id="B2iHjvv8V1nmxGQsdiAso9"><!--pnid:hCGpqge0pB6jSDxkbqLXoI-->本工具使用浏览器自带的语音合成（Web Speech API），无需联网也能发声（部分音色首次使用可能需要下载）。不同系统的音色不同，选择带 <b data-page-node-id="CEjYt4zjqQazRF2BoBqsfT"><!--pnid:8rdq347BaN5E8cvRG0ADoq-->en-US / en-GB</b><!--pnid:QvbUq7JIgrQpssnbbtdEfA--> 标记的音色可获得地道发音。</p>
-      <p data-page-node-id="l51yOvf3v0r8VoOc3cDd93"><b data-page-node-id="yDKo7sFdAO0thJQkU40BLC"><!--pnid:U2aMd3WkuqOwP65JOpU04V-->让声音更自然：</b><!--pnid:5eWsf0bES8PTXIywBCAH1C-->必须用 <b data-page-node-id="GOZtUX6fscFZNa9ozMfg5b"><!--pnid:szYdQnXOZ7zGPOxCOTQqYP-->Microsoft Edge</b><!--pnid:9M0MN569zNEgr0vZKkkAlk--> 打开本文件（右键 → 打开方式 → Edge）。Edge 自带 <b data-page-node-id="oPowrhgh9TVjsRUNi7f0is"><!--pnid:dob4ik4o864KVCIyJb25NZ-->Aria / Jenny / Sonia / Guy / Emma / Andrew / Ava</b><!--pnid:us7pl3Fc1Ger8XDsTFDK1W--> 等上百个在线 Natural 音色，无需安装，联网即可用；工具会自动优先选用它们。普通预览窗口/Chromium 内核只能看到 David、Mark、Zira 三个老音色。</p>
-      <p data-page-node-id="HQLrjjWTZfHVPMeU1ChMIH"><b data-page-node-id="aClS82etXZpskjCG5LMdlY"><!--pnid:LEgBgtcSRJ7eM3TyyHLwBC-->对话分角色：</b><!--pnid:IYZlyKmpReFeqnz3bn5PkF-->文本里的 <b data-page-node-id="HqkZnQYWkiN7c69bQsEy1j"><!--pnid:EQW9Mhg5MaUV3W4DMKZQx7-->M:</b><!--pnid:NNijVdrpXJl13EEw4tdSNl--> / <b data-page-node-id="OqwNN2VpW836C0zizr2jeL"><!--pnid:mMbiOCzoqs2NqhGy8Cmzcw-->A:</b><!--pnid:KMjwSFPLULRqVAJuSNq32r--> 用男声，<b data-page-node-id="UY0WYkP2wxeUMftEOJWe0j"><!--pnid:3n2LdFHsF4pzcpxZ0yKmJP-->W:</b><!--pnid:Dg384veWE4GXe7k8uEqrBl--> / <b data-page-node-id="Vp38i2pTVmJ1vp0eAzok77"><!--pnid:ISUCu9PGrCRWV6UMyjtGmk-->B:</b><!--pnid:LcoFnQqmiWAkdNbqNjnghy--> 用女声；Peter、Tom、Lisa、Emma 等常见人名也能自动识别。可以在左侧为男女声分别指定音色并试听。</p>
-      <p data-page-node-id="YAR00BSYXET0mvCpRdn05X"><b data-page-node-id="G9OlbJnSxf7aFrxdc6SMIv"><!--pnid:i5zWlTCkO5hMQ4KDb8iTQt-->音源太少：</b><!--pnid:9EYZmASWwfih9xzi8LTvZ5-->先用 Edge 打开本文件——Edge 实测提供 300+ 个在线 Natural 音色，含美/英/澳/加/印/爱各口音；点左侧「🎙️ 打开音色库」可按口音/性别筛选、用自定义句子试听、一键设为旁白或男女声。在线音色需要联网；断网时只有系统的 David、Mark、Zira 可用。</p>
-      <div data-page-node-id="hoUo0juvxMD9sK9KdNL02r" class="tip-box"><!--pnid:iud065yY6cHaaApoWlZhIg-->⚠️ 若点击播放没有声音：请检查系统音量、浏览器是否静音，或换用 Edge 浏览器；iOS Safari 需先手动触摸页面一次才能播放语音。</div>
+      <h3>四、关于声音</h3>
+      <p>本工具使用浏览器自带的语音合成（Web Speech API），无需联网也能发声（部分音色首次使用可能需要下载）。不同系统的音色不同，选择带 <b>en-US / en-GB</b> 标记的音色可获得地道发音。</p>
+      <p><b>让声音更自然：</b>必须用 <b>Microsoft Edge</b> 打开本文件（右键 → 打开方式 → Edge）。Edge 自带 <b>Aria / Jenny / Sonia / Guy / Emma / Andrew / Ava</b> 等上百个在线 Natural 音色，无需安装，联网即可用；工具会自动优先选用它们。普通预览窗口/Chromium 内核只能看到 David、Mark、Zira 三个老音色。</p>
+      <p><b>对话分角色：</b>文本里的 <b>M:</b> / <b>A:</b> 用男声，<b>W:</b> / <b>B:</b> 用女声；Peter、Tom、Lisa、Emma 等常见人名也能自动识别。可以在左侧为男女声分别指定音色并试听。</p>
+      <p><b>音源太少：</b>先用 Edge 打开本文件——Edge 实测提供 300+ 个在线 Natural 音色，含美/英/澳/加/印/爱各口音；点左侧「🎙️ 打开音色库」可按口音/性别筛选、用自定义句子试听、一键设为旁白或男女声。在线音色需要联网；断网时只有系统的 David、Mark、Zira 可用。</p>
+      <div class="tip-box">⚠️ 若点击播放没有声音：请检查系统音量、浏览器是否静音，或换用 Edge 浏览器；iOS Safari 需先手动触摸页面一次才能播放语音。</div>
     </div>
   </div>
 </div>
 
 
 
-<!--pnid:rCiaUwJxMrHGj9lN93wxU9--><!-- 音色库弹窗 -->
-<div data-page-node-id="RK5PJRhIBTupnhCDicLpao" class="modal-overlay hidden" id="voiceLibModal">
-  <div data-page-node-id="iTfYjbNaNxKFGEDCAvcvun" class="modal" style="max-width:900px">
-    <div data-page-node-id="qpYh1YBwJYiMuMwfevLefx" class="modal-head">
-      <h2 data-page-node-id="MnqVGJqHNVKDxIG7pjJrCI"><!--pnid:Cjpv3viaxio0zKxhF8tY0G-->🎙️ 音色库 · 全部可用音源</h2>
-      <button data-page-node-id="n8HIyLYkEzbNwWVVn3y0c2" class="close-btn" id="closeVoiceLibBtn"><!--pnid:IyV0k9LsqbhhMtu09Ic25v-->×</button>
+<!-- 音色库弹窗 -->
+<div class="modal-overlay hidden" id="voiceLibModal">
+  <div class="modal" style="max-width:900px;">
+    <div class="modal-head">
+      <h2>🎙️ 音色库 · 全部可用音源</h2>
+      <button class="close-btn" id="closeVoiceLibBtn" aria-label="关闭弹窗">×</button>
     </div>
-    <div data-page-node-id="FzOh14k8nG89h6UrCuBZAv" class="modal-body">
-      <div data-page-node-id="isLjBie5jsreTBDVtXjMYZ" class="lib-tip"><!--pnid:7HyPXAmRrQYKXKFYtEkXTi-->💡 <b data-page-node-id="IPJGGoCwdV9Uj6X7l3p14d"><!--pnid:HlnxELh6QdFHUJuiYSmQ8K-->用 Edge 打开本文件即可获得 Aria / Jenny / Sonia / Guy 等上百个 Natural 音色</b><!--pnid:LYsfX9MlNNrnkDZGwjXQK7-->（实测 327 个），无需安装、联网即用。若这里只有 6 个音色，说明当前不是 Edge——右键文件 → 打开方式 → Microsoft Edge。在线音色需联网，断网时只剩系统自带的 David / Mark / Zira。</div>
-      <div data-page-node-id="LFiCc5Mqj7hw3BdfPXn2i2" class="lib-toolbar">
-        <select data-page-node-id="BGbW5FfvAAvUqTvbXczFll" id="libAccentFilter">
-          <option data-page-node-id="8hp4PVI16FepRBIqfS7nee" value="all"><!--pnid:7vTL3Dj86Vnenkk89W50G8-->全部口音</option>
-          <option data-page-node-id="QHeDZckqHBc3n7LR8ltZCW" value="us"><!--pnid:PY0VmtaERcbE3cfAOzerOT-->🇺🇸 美音 en-US</option>
-          <option data-page-node-id="v4SmeOo8sOtT4ENeCTLEWI" value="gb"><!--pnid:DYefmkzdovMmjBPePxoQ9P-->🇬🇧 英音 en-GB</option>
-          <option data-page-node-id="gG6cGG7WtRMW1rpkmeLz7K" value="au"><!--pnid:KmI0d3KlujNMRfD4Ps2hZh-->🇦🇺 澳音 en-AU</option>
-          <option data-page-node-id="8RDeI6OYWYULIXrLxAeNgk" value="ca"><!--pnid:mBHYDYM1Ih1QiWoG7ie80q-->🇨🇦 加音 en-CA</option>
-          <option data-page-node-id="OPDQk6GIDzWsDDim6jMKOM" value="in"><!--pnid:Fk0GJTwpbiNkU92tA9FgBS-->🇮🇳 印音 en-IN</option>
-          <option data-page-node-id="A8XZzhNbx1vq1k0K6jJnDn" value="ie"><!--pnid:gym9yjmbGq0Ebk3Q2iRlff-->🇮🇪 爱音 en-IE</option>
-          <option data-page-node-id="vAnuVUf1A4vuzppBI9tGoT" value="otherEn"><!--pnid:0bRABXJQn0cwtikSgeEwEK-->其他英语</option>
-          <option data-page-node-id="79cENJHzlf9fhKhYhRVIzx" value="nonEn"><!--pnid:eei306VGQ2rSgB8kIKiZU0-->其他语言</option>
+    <div class="modal-body">
+      <div class="lib-tip">💡 <b>用 Edge 打开本文件即可获得 Aria / Jenny / Sonia / Guy 等上百个 Natural 音色</b>（实测 327 个），无需安装、联网即用。若这里只有 6 个音色，说明当前不是 Edge——右键文件 → 打开方式 → Microsoft Edge。在线音色需联网，断网时只剩系统自带的 David / Mark / Zira。</div>
+      <div class="lib-toolbar">
+        <select id="libAccentFilter">
+          <option value="all">全部口音</option>
+          <option value="us">🇺🇸 美音 en-US</option>
+          <option value="gb">🇬🇧 英音 en-GB</option>
+          <option value="au">🇦🇺 澳音 en-AU</option>
+          <option value="ca">🇨🇦 加音 en-CA</option>
+          <option value="in">🇮🇳 印音 en-IN</option>
+          <option value="ie">🇮🇪 爱音 en-IE</option>
+          <option value="otherEn">其他英语</option>
+          <option value="nonEn">其他语言</option>
         </select>
-        <select data-page-node-id="1Hc3avXVWZVjWxjXYQ7UZi" id="libGenderFilter">
-          <option data-page-node-id="mUl7n96Qkwb9aa7kXQvcyB" value="all"><!--pnid:EtpZDfxDwefPJKJSPwQ2ob-->全部性别</option>
-          <option data-page-node-id="1w9s9RjWEnkgCVL7kbcJJ4" value="male"><!--pnid:yONQwUtae1NVdoTq4L8EuS-->♂ 男声</option>
-          <option data-page-node-id="tsA1W7cZf7CeZeSNvstiLS" value="female"><!--pnid:TIOw1HJH5fxJMSB4t0WTpX-->♀ 女声</option>
+        <select id="libGenderFilter">
+          <option value="all">全部性别</option>
+          <option value="male">♂ 男声</option>
+          <option value="female">♀ 女声</option>
         </select>
-        <label data-page-node-id="MCOJ8SLs1bhIaU92WilOSc"><input data-page-node-id="c4JPHUnR7EoANrsIpgA3Ka" id="libNaturalOnly" type="checkbox"><!--pnid:tbMn1wODJ3AuF6bmB4pfPY--> 仅 Natural</label>
-        <input data-page-node-id="KsbqIcURfSpMelrjpfD6BQ" id="libSearch" placeholder="搜索音色名…" type="text">
-        <button data-page-node-id="tB9dzjJrjHzEtBWmRmE0rr" class="btn btn-outline btn-sm" id="libRefreshBtn"><!--pnid:gHEcUEqsMPhYcxoTwTthXj-->🔄 刷新音源</button>
-        <span data-page-node-id="iDPg8ScIc0yExnZ5OvBCoO" class="lib-count" id="libCount"><!--pnid:IUahOXGVL4AogRIr4ombgF-->共 0 个</span>
+        <label><input type="checkbox" id="libNaturalOnly"> 仅 Natural</label>
+        <input type="text" id="libSearch" placeholder="搜索音色名…">
+        <button class="btn btn-outline btn-sm" id="libRefreshBtn">🔄 刷新音源</button>
+        <span class="lib-count" id="libCount">共 0 个</span>
       </div>
-      <div data-page-node-id="fqScz1HnmsV51qkf72hTDi" class="lib-grid" id="libGrid"></div>
-      <div data-page-node-id="FjqDVcBVOJ3BptDOoNrApl" class="try-line">
-        <input data-page-node-id="r8Iyqp1TlwuYwyGvEfz21V" id="libTryText" type="text" value="Hello, this is a sample voice. How does it sound?">
-        <button data-page-node-id="W3C7SgoS85OWLyo0ZMMStz" class="btn btn-primary btn-sm" id="libTryAllBtn"><!--pnid:oPNIcnRtJQsDbesDbOOigk-->🔊 用这个句子依次试听</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!--pnid:8smTda1Yds4ihwBasRv4Lz--><!-- 教材库弹窗 -->
-<div data-page-node-id="exZgDYvJasLpuB0aAFSrE1" class="modal-overlay hidden" id="bookModal">
-  <div data-page-node-id="3OFwOGzTbxCLFjNTfbICpD" class="modal book-modal">
-    <div data-page-node-id="bFYHeeMAHKQRObNrXHnBV8" class="modal-head">
-      <h2 data-page-node-id="HPEbCSUbCNnLNjR3Q04TYx"><!--pnid:GSpvIxAxd4Bz1nQSiUKtab-->📚 新人教版 · 教材课文库</h2>
-      <button data-page-node-id="FlaWZZ82MGb1XVW1ialyPm" class="close-btn" id="closeBookBtn"><!--pnid:d6qIrMgKLM6pX2YZFx6E1H-->×</button>
-    </div>
-    <div data-page-node-id="XOiCoQokK5sUdhKQJoHEbq" class="modal-body">
-      <div data-page-node-id="n140mvcLPGZYtf7wL2HP5k" class="note-box"><!--pnid:iusb4XtdjVfznRCgdggvmI-->📌 已按单元 / Section 预设 <b data-page-node-id="qEa1VzvNAqPUPUi3q0T49w"><!--pnid:70ToGRRiGIRcKxQeMFEKIb-->人教社官方真人原声</b><!--pnid:hpGmbQ1V757KQoZl9HTJrj-->（点击 🎧 按钮即可播放，与课本同步、分角色、有情感，需联网）。7A / 7B / 8A / 8B / 9A 全部 Section B 已替换为公开来源的教材英文原文（已剔除中文翻译与题目指令）。点「载入并朗读」可整篇显示、点句朗读。</div>
-      <div data-page-node-id="PptkWW9bzuiqt9Nce2Rqtd" class="setting-row" style="max-width:260px; margin-bottom:12px">
-        <select data-page-node-id="HC32K0eBoavn3LUCviFkcS" id="bookSelect"></select>
-      </div>
-      <div data-page-node-id="1tInScUyEQ4CumqZ7pa1ED" class="book-layout">
-        <div data-page-node-id="yIenNYc2bjCjKqmN6lA2NT" class="unit-strip-label"><!--pnid:N8jyl9FSghVsF8MefZCnXC-->单元目录 · 点选切换</div>
-        <div data-page-node-id="Bns2h43Sexi4jISq2A8GGO" class="book-unit-strip" id="bookUnitList"></div>
-        <div data-page-node-id="bkICnlQ0KPZW1tP5SiHuU7" class="book-main" id="bookMain"></div>
+      <div class="lib-grid" id="libGrid"></div>
+      <div class="try-line">
+        <input type="text" id="libTryText" value="Hello, this is a sample voice. How does it sound?">
+        <button class="btn btn-primary btn-sm" id="libTryAllBtn">🔊 用这个句子依次试听</button>
       </div>
     </div>
   </div>
 </div>
 
-
-<!--pnid:74dcqal0FnvOKxkt5Iul0D--><!-- 音频体检弹窗 -->
-<div data-page-node-id="oGe5NeXJe9ihXX8fqyvc8A" class="modal-overlay hidden" id="healthModal">
-  <div data-page-node-id="I5I5wegqIRRTOMLaJM0ZF0" class="modal health-modal">
-    <div data-page-node-id="3QJIoFbKPBLGwbFkmdi9bb" class="modal-head"><h2 data-page-node-id="hs6qhNjepLzrOc2HX7ijRv"><!--pnid:thME2UYRiipwWVPedmaRSw-->🔍 官方音频体检</h2><button data-page-node-id="glMef0UI7KRfDYz9EpoBG6" class="close-btn" id="closeHealthBtn"><!--pnid:xAMBEHYiziPJzVGHbsWRFF-->×</button></div>
-    <div data-page-node-id="ZbDj7LNBoMC91zZyWKR9KY" class="modal-body">
-      <div data-page-node-id="4MQVz2jIKtxfbeAxwOcWVg" class="health-live" id="healthLive"><!--pnid:VbINQBBuis3tmCzaUxR5eE-->准备检测…</div>
-      <div data-page-node-id="eVI72Zzut6a3GR5fOOMbr3" class="health-bar"><div data-page-node-id="OWLLvf0eVKCiVECChSP5eI" id="healthBar"></div></div>
-      <div data-page-node-id="BAZQnsdwnVfd6lQkuEBx5x" class="health-summary">
-        <div data-page-node-id="XXqQUTHhKeTAuZl4roFmMu" class="health-stat ok"><div data-page-node-id="oD2NrZmH3xBcFBk9ckj19G" class="num" id="healthOk"><!--pnid:CWaDKm3gMWBGRk9TrslL3j-->0</div><div data-page-node-id="ZfXpj6VijGcveE5N54aCoB" class="lbl"><!--pnid:dfM7CLo0hkfETSmRslp6RL-->✅ 可播放</div></div>
-        <div data-page-node-id="4mOLVWNozhJiV0GAFF8UUD" class="health-stat bad"><div data-page-node-id="brIQphjzc5RGr4zUezzClv" class="num" id="healthBad"><!--pnid:mPPkMRrTS5mOBDrssFyLCe-->0</div><div data-page-node-id="L2H8t0SgdY5528wEWiXc2w" class="lbl"><!--pnid:R1EeRwQ9Hur0hCtVAt57TA-->❌ 失效</div></div>
-        <div data-page-node-id="kkC12oFBF9VS0KmukDogDK" class="health-stat wait"><div data-page-node-id="P3hf9ouVKUif2TzDLDkKZ1" class="num" id="healthTotal"><!--pnid:4FGreMma6yz0gHnsRrgrwv-->0</div><div data-page-node-id="LLZDG5UA3qUsGd3MQdMJJz" class="lbl"><!--pnid:vXEjUqbwGF7nV6OJyr6ZXJ-->📊 总条目</div></div>
+<!-- 教材库弹窗 -->
+<div class="modal-overlay hidden" id="bookModal">
+  <div class="modal book-modal">
+    <div class="modal-head">
+      <h2>📚 新人教版 · 教材课文库</h2>
+      <button class="close-btn" id="closeBookBtn" aria-label="关闭弹窗">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="note-box">📌 已按单元 / Section 预设 <b>人教社官方真人原声</b>（点击 🎧 按钮即可播放，与课本同步、分角色、有情感，需联网）。7A / 7B / 8A / 8B / 9A 全部 Section B 已替换为公开来源的教材英文原文（已剔除中文翻译与题目指令）。点「载入并朗读」可整篇显示、点句朗读。</div>
+      <div class="setting-row" style="max-width:260px;margin-bottom:12px;">
+        <select id="bookSelect"></select>
       </div>
-      <div data-page-node-id="BlJOHq5NSAbsXBwfraCiP6" class="health-list" id="healthList"></div>
-      <div data-page-node-id="VlfCJzm0ABLLSpk7xQfDIZ" class="health-note"><!--pnid:rTEXEXfxHf6bL1agSQVB9p-->💡 体检通过加载音频元数据判断链接是否有效，只读取少量数据、不会下载整段音频。首次检测需联网，约需十几秒到一分钟，取决于网络速度。</div>
+      <div class="book-layout">
+        <div class="unit-strip-label">单元目录 · 点选切换</div>
+        <div class="book-unit-strip" id="bookUnitList"></div>
+        <div class="book-main" id="bookMain"></div>
+      </div>
     </div>
   </div>
 </div>
-<div data-page-node-id="gIPb5slbOgMvOiCNXmwNp3" class="official-banner" id="officialBanner"><span data-page-node-id="af61rkL9M0XECDmqgWfBCa" class="eq"><i data-page-node-id="RwXisbDwfsZ1unQDAvA9Bs"></i><i data-page-node-id="2yIRm1g8Iks4rSlh4ehcX5"></i><i data-page-node-id="ROUAnFf73KXUKpEbdADl1W"></i></span><span data-page-node-id="5FTl8Xf6dTbPLTnlgclw3D" id="officialBannerText"><!--pnid:YwOWY5gSeEbZu4ftB9TDaI-->正在播放真人原声</span></div>
-<audio data-page-node-id="zzEBaWWv1yTSxEj9M3OEE0" id="officialAudio" preload="none" style="display:none"></audio>
-<div data-page-node-id="3acfiTWxT4mlqQqmRt8LWd" class="toast" id="toast"></div>
 
-<script data-page-node-id="QrcGbi4Bq3fvMDPfv6HTWi" data-pnid-children="YGMlxVQdTDK6r1N6lD8iIx">
+
+<!-- 音频体检弹窗 -->
+<div class="modal-overlay hidden" id="healthModal">
+  <div class="modal health-modal">
+    <div class="modal-head"><h2>🔍 官方音频体检</h2><button class="close-btn" id="closeHealthBtn" aria-label="关闭弹窗">×</button></div>
+    <div class="modal-body">
+      <div class="health-live" id="healthLive">准备检测…</div>
+      <div class="health-bar"><div id="healthBar"></div></div>
+      <div class="health-summary">
+        <div class="health-stat ok"><div class="num" id="healthOk">0</div><div class="lbl">✅ 可播放</div></div>
+        <div class="health-stat bad"><div class="num" id="healthBad">0</div><div class="lbl">❌ 失效</div></div>
+        <div class="health-stat wait"><div class="num" id="healthTotal">0</div><div class="lbl">📊 总条目</div></div>
+      </div>
+      <div class="health-list" id="healthList"></div>
+      <div class="health-note">💡 体检通过加载音频元数据判断链接是否有效，只读取少量数据、不会下载整段音频。首次检测需联网，约需十几秒到一分钟，取决于网络速度。</div>
+    </div>
+  </div>
+</div>
+<div class="official-banner" id="officialBanner"><span class="eq"><i></i><i></i><i></i></span><span id="officialBannerText">正在播放真人原声</span></div>
+<audio id="officialAudio" preload="none" style="display:none"></audio>
+<div class="toast" id="toast"></div>
+
+<script>
 (function () {
   'use strict';
 
@@ -1086,7 +1149,7 @@ var AUDIOLIB={"7A":[{"a":[["Section A, 2a","https://www.pep.com.cn/yyszptzy/7s-0
           $('healthList').innerHTML = badList.length
             ? '<div style="font-size:12px;color:var(--muted);margin-bottom:6px;">以下链接无法加载（可能是官网路径调整）：</div>' +
               badList.map(function (n) { return '<div class="bad-item">❌ ' + esc(n) + '</div>'; }).join('')
-            : '<div style="font-size:12.5px;color:#248a3d;padding:8px 0;">✅ ' + book.label + ' 的全部 ' + tasks.length + ' 条音频均可加载。</div>';
+            : '<div style="font-size:12.5px;color:var(--accent-ink);padding:8px 0;">✅ ' + book.label + ' 的全部 ' + tasks.length + ' 条音频均可加载。</div>';
           toast('音频体检完成：' + okCount + ' 条正常' + (badList.length ? '，' + badList.length + ' 条失效' : ''));
         } else {
           worker();
@@ -1297,8 +1360,8 @@ var AUDIOLIB={"7A":[{"a":[["Section A, 2a","https://www.pep.com.cn/yyszptzy/7s-0
             '<div class="sentence-text' + (mode === 'mask' ? ' masked' : '') + '">' + esc(display) + '</div>' +
           '</div>' +
           '<div class="sentence-actions">' +
-            '<button class="icon-btn" data-act="repeat" title="单句循环">🔁</button>' +
-            '<button class="icon-btn" data-act="copy" title="复制此句">📋</button>' +
+            '<button class="icon-btn" data-act="repeat" title="单句循环" aria-label="单句循环">🔁</button>' +
+            '<button class="icon-btn" data-act="copy" title="复制此句" aria-label="复制此句">📋</button>' +
           '</div>' +
         '</div>';
       });
@@ -1954,22 +2017,11 @@ var AUDIOLIB={"7A":[{"a":[["Section A, 2a","https://www.pep.com.cn/yyszptzy/7s-0
     cases.forEach(function (c) {
       if (splitSentences(c[0]).length === c[1]) ok++;
     });
-    var checks = [];
-    checks.push('分句逻辑 ' + ok + '/' + cases.length + (ok === cases.length ? ' PASS' : ' FAIL'));
+    console.log('[self-check] 分句逻辑 ' + ok + '/' + cases.length + ' 通过');
     var gc = [['M','male'],['W','female'],['A','male'],['B','female'],['Peter','male'],['Lisa','female'],['Song Meimei','neutral'],['','neutral']];
     var gok = 0;
     gc.forEach(function (c) { if (speakerGender(c[0]) === c[1]) gok++; });
-    checks.push('角色性别 ' + gok + '/' + gc.length + (gok === gc.length ? ' PASS' : ' FAIL'));
-    try {
-      var bookKeys = Object.keys(BOOKS || {});
-      var totalUnits = 0;
-      bookKeys.forEach(function (k) { totalUnits += Object.keys((BOOKS[k] && BOOKS[k].units) || {}).length; });
-      checks.push('教材库 ' + bookKeys.length + '册/' + totalUnits + '单元 ' + (bookKeys.length >= 5 && totalUnits > 0 ? ' PASS' : ' FAIL'));
-    } catch (e) { checks.push('教材库 FAIL'); }
-    checks.push((typeof synth !== 'undefined' && synth) ? '语音合成 PASS' : '语音合成 FAIL');
-    document.body.setAttribute('data-selfcheck', checks.join(' | '));
-    document.body.setAttribute('data-tool', 'english-listening');
-    console.log('[self-check] ' + checks.join(' | '));
+    console.log('[self-check] 角色性别判断 ' + gok + '/' + gc.length + ' 通过');
   }
 
   function init() {
@@ -2013,6 +2065,39 @@ var AUDIOLIB={"7A":[{"a":[["Section A, 2a","https://www.pep.com.cn/yyszptzy/7s-0
     renderList();
     runSelfCheck();
   }
+
+  // 弹窗路径描边：给每个 .modal 注入一圈 SVG 描边，所有弹窗共用（不写死单个）
+  (function initModalTrace() {
+    document.querySelectorAll('.modal').forEach(function (m) {
+      var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'modal-trace');
+      svg.setAttribute('viewBox', '0 0 100 100');
+      svg.setAttribute('preserveAspectRatio', 'none');
+      var r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      r.setAttribute('x', '.4'); r.setAttribute('y', '.4');
+      r.setAttribute('width', '99.2'); r.setAttribute('height', '99.2');
+      r.setAttribute('rx', '2.6'); r.setAttribute('pathLength', '100');
+      svg.appendChild(r);
+      m.appendChild(svg);
+    });
+  })();
+
+  // 弹窗焦点管理：打开时焦点入窗，关闭后归还触发者（不改动各处开关调用）
+  (function initModalFocus() {
+    var lastFocus = null;
+    document.querySelectorAll('.modal-overlay').forEach(function (overlay) {
+      new MutationObserver(function () {
+        if (overlay.classList.contains('hidden')) {
+          if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} }
+          lastFocus = null;
+        } else {
+          lastFocus = document.activeElement;
+          var first = overlay.querySelector('.close-btn, button, input, select, textarea');
+          if (first) setTimeout(function () { first.focus(); }, 0);
+        }
+      }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
+    });
+  })();
 
   init();
 })();

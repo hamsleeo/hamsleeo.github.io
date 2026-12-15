@@ -81,7 +81,7 @@ header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18p
 .word-flag{display:inline-block;font-size:18px;margin-left:6px;vertical-align:middle;-webkit-text-fill-color:initial}
 .phonetic{font-size:20px;color:var(--sub);margin:2px 0 18px;min-height:28px;position:relative;z-index:1}
 .reveal-box{min-height:112px;display:grid;place-items:center;position:relative;z-index:1}
-.locked{padding:18px 22px;border:1.5px dashed #d9e0f2;border-radius:16px;color:#98a3bc;font-size:14px;background:#fbfcff}
+.locked{padding:18px 22px;border:1.5px dashed #d9e0f2;border-radius:16px;color:#6f675b;font-size:14px;background:#fbfcff}
 .revealed{animation:pop .35s ease both;width:100%}
 @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
 .mean{font-size:25px;font-weight:750;line-height:1.4;margin-bottom:6px;color:#26324f}
@@ -218,7 +218,7 @@ html.dark .syl-edit{background:rgba(255,255,255,.06);border-color:rgba(255,255,2
 .np-word{font-size:26px;font-weight:800;margin-bottom:2px;word-break:break-word}
 .np-sub{font-size:12px;color:var(--sub);margin-bottom:18px}
 .field-label{font-size:12px;font-weight:700;color:#4d5875;margin:14px 0 7px;display:flex;justify-content:space-between}
-.field-label span{font-weight:400;color:#98a3bc}
+.field-label span{font-weight:400;color:#6f675b}
 textarea.note{width:100%;min-height:130px;border:1px solid var(--line);border-radius:12px;padding:11px;
   font-size:14px;line-height:1.6;resize:vertical;outline:none;background:#fbfcff}
 textarea.note:focus{border-color:var(--primary)}
@@ -669,6 +669,286 @@ html.dark .root-hint{background:rgba(10,132,255,.2);border-color:rgba(10,132,255
 .home-top{min-width:0}
 .home-right{min-width:0}
 .grade-tabs{width:100%;box-sizing:border-box}
+/* ===== liquid-glass world (通透水玻璃) : BEGIN ===== */
+/* 80% 通透静谧画布 + 20% 局部色场（核心数据）；1px 折光细边；无脏黑重阴影；暗色禁霓虹 */
+:root{
+  --bg:#edf3fa;--bg2:#e4edf8;
+  --card:rgba(255,255,255,.62);--card-solid:#fbfdff;
+  --ink:#16233b;--sub:#5d6b82;--line:rgba(255,255,255,.72);--hair:rgba(30,55,95,.12);
+  --hair-hi:rgba(255,255,255,.92);--hair-lo:rgba(28,52,90,.07);
+  --primary:#1e5fbf;--primary2:#2f6fc4;--accent:#1e5fbf;--green:#1f7a55;--red:#b23a35;--gold:#8a6a1e;
+  --on-primary:#ffffff;
+  --mark-y:#f5e08a;--mark-g:#a8e2bf;--mark-b:#a9cdf2;--mark-p:#e7bcd8;
+  --stage-clock-bg:rgba(255,255,255,.07);--stage-clock-ink:#eaf0f7;--stage-clock-line:rgba(255,255,255,.14);
+  --accent-field:linear-gradient(135deg,rgba(30,95,191,.16),rgba(58,127,214,.07));
+  --glass-blur:blur(22px) saturate(165%);
+  --shadow-sm:0 1px 0 var(--hair-hi) inset,0 1px 2px var(--hair-lo);
+  --shadow:0 1px 0 var(--hair-hi) inset,0 10px 34px rgba(36,64,110,.08);
+  /* 演出层：深钛黑底 + 1px 顶部微光边，冷蓝点缀，绝无发光 */
+  --stage-bg:#0c1118;--stage-panel:#141b25;--stage-panel2:#101620;
+  --stage-ink:#eaf0f7;--stage-sub:#9fb0c6;--stage-line:rgba(255,255,255,.14);
+  --stage-hi:rgba(255,255,255,.17);--stage-accent:#8fc0ff;--stage-accent-soft:rgba(143,192,255,.15);
+  --stage-field:rgba(143,192,255,.10);--stage-green:#7fc9a6;
+  --stage-top:inset 0 1px 0 var(--stage-hi);
+}
+html.dark{
+  --bg:#0b1017;--bg2:#0e1520;
+  --card:rgba(24,33,46,.66);--card-solid:#171f2b;
+  --ink:#eaf0f7;--sub:#9fb0c6;--line:rgba(255,255,255,.13);--hair:rgba(200,220,245,.10);
+  --hair-hi:rgba(255,255,255,.16);--hair-lo:rgba(0,0,0,.24);
+  --primary:#8fc0ff;--primary2:#a9d0ff;--accent:#8fc0ff;--green:#7fc9a6;--red:#ff9a91;--gold:#d9b45f;
+  --on-primary:#0b1017;
+  --mark-y:#8f7a20;--mark-g:#2f6b4c;--mark-b:#3a6ba8;--mark-p:#9a5a80;
+  --accent-field:linear-gradient(135deg,rgba(143,192,255,.20),rgba(143,192,255,.06));
+  --shadow-sm:0 1px 0 var(--hair-hi) inset,0 1px 2px var(--hair-lo);
+  --shadow:0 1px 0 var(--hair-hi) inset,0 12px 38px rgba(0,0,0,.24);
+}
+html,body{background:var(--bg);color:var(--ink);line-height:1.5}
+body{
+  background:
+    radial-gradient(1100px 620px at 10% -8%,var(--accent-field),transparent 62%),
+    radial-gradient(980px 560px at 96% 4%,var(--accent-field),transparent 60%),
+    linear-gradient(180deg,var(--bg),var(--bg2));
+  background-attachment:fixed;
+  padding-top:28px;
+}
+body:before,body:after{display:none}
+/* 吸顶磨砂导航：全页唯一高频 backdrop-filter，20% 色场只落在品牌标记 */
+.mac-menubar{position:sticky;top:0;z-index:35;background:var(--card);
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  border-bottom:1px solid var(--hair);color:var(--ink)}
+.mac-menubar .sys{color:var(--sub)}
+.traffic i{box-shadow:inset 0 0 0 .5px var(--hair)}
+.theme-toggle{color:var(--ink)!important}
+.wrap{max-width:1240px;margin:20px auto 42px;padding:0;overflow:hidden;border-radius:16px;
+  background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+.wrap>header{margin:0;padding:12px 18px;background:transparent;border-bottom:1px solid var(--hair)}
+.wrap>section{padding:20px 22px}
+header:after{display:none!important}
+.section-title{flex-wrap:wrap;gap:4px 8px}
+@media(max-width:860px){.section-title small{flex-basis:100%;margin-left:0}}
+.logo{font-weight:750;letter-spacing:-.2px}
+.logo .mark{position:relative;border-radius:10px;
+  background:linear-gradient(135deg,var(--primary),var(--primary2));box-shadow:var(--shadow-sm);color:var(--on-primary)}
+.logo small{color:var(--sub)}
+/* 开场路径动画：四边依次描边，单次 <400ms，可跳过 */
+@keyframes lgPathDraw{0%{clip-path:inset(0 100% 100% 0)}34%{clip-path:inset(0 0 100% 0)}68%{clip-path:inset(0 0 0 0)}100%{clip-path:inset(0 0 0 0)}}
+@keyframes lgIntroRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.logo .mark:after{content:"";position:absolute;inset:-2px;border:1.5px solid var(--primary);border-radius:12px;
+  animation:lgPathDraw .38s cubic-bezier(.2,.8,.2,1) both;pointer-events:none}
+.pill{background:transparent;border:1px solid var(--hair);border-radius:999px;box-shadow:var(--shadow-sm);padding:6px 12px;color:var(--sub)}
+.pill b{color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
+  -webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
+.hidden{display:none!important}
+/* 20% 局部色场：统计数字是核心数据，落在渐变玻璃色场里 */
+.home-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.stat{background:var(--accent-field),var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:12px 10px;text-align:center;position:relative;overflow:hidden;box-shadow:var(--shadow-sm)}
+.stat b{display:block;font-size:24px;color:var(--primary);font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--sub)}
+.section-title{font-size:16px;font-weight:760;margin:0 0 4px}
+.section-title small{font-weight:500;color:var(--sub);font-size:12px}
+.grade-tabs{display:flex;flex-wrap:wrap;width:100%;box-sizing:border-box;gap:6px;padding:4px;
+  background:var(--card);border:1px solid var(--hair);border-radius:12px}
+.grade-tab{padding:7px 12px;border-radius:9px;background:transparent;color:var(--sub);font-size:12px;font-weight:600;min-height:34px}
+.grade-tab:hover{color:var(--primary)}
+.grade-tab.on{background:var(--primary);color:var(--on-primary);box-shadow:var(--shadow-sm)}
+.unit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px;max-height:430px;overflow:auto;padding-right:4px}
+.unit-btn{text-align:left;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);
+  min-height:74px;box-shadow:var(--shadow-sm);transition:background .18s,border-color .18s,transform .18s}
+.unit-btn:hover{border-color:var(--primary);transform:translateY(-2px);box-shadow:var(--shadow)}
+.unit-btn b{display:block;font-size:14px;margin-bottom:6px;line-height:1.35}
+.unit-meta{font-size:11px;color:var(--sub)}
+.stars{color:var(--gold);letter-spacing:1px}
+.mini-bar{height:5px;background:var(--hair);border-radius:99px;margin-top:9px;overflow:hidden}
+.mini-bar i{background:var(--green);border-radius:99px}
+.hard-item{padding:7px 11px;border-radius:9px;border:1px solid var(--hair);background:var(--accent-field);color:inherit;font-size:12px;font-weight:600}
+/* 词条卡：铁黑大字（水玻璃下为墨蓝），不用渐变文字；主色仅做 detent */
+.word-card{padding:28px 26px 22px;min-height:470px;border-radius:16px;background:var(--card);
+  border:1px solid var(--line);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.word-card:after,.word-card:before{display:none}
+.wc-top{color:var(--sub)}
+.badge{background:var(--accent-field);color:var(--primary);border-radius:999px}
+.word-big{font-size:clamp(72px,13vw,138px);line-height:1.1;font-weight:800;letter-spacing:-2px;
+  background:none!important;-webkit-background-clip:initial!important;background-clip:initial!important;
+  color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important;transition:color .12s,transform .08s}
+.word-big.hl-yellow,.word-big.hl-green,.word-big.hl-blue,.word-big.hl-pink{
+  background:var(--accent-field)!important;color:var(--primary)!important;-webkit-text-fill-color:var(--primary)!important;border-radius:8px}
+.word-big.flash{background:var(--primary)!important;-webkit-text-fill-color:var(--on-primary)!important;color:var(--on-primary)!important;
+  transform:scale(1.04);filter:none}
+.word-flag{-webkit-text-fill-color:initial}
+.phonetic{font-size:19px;color:var(--sub)}
+.locked{border:1px solid var(--hair);border-radius:9px;color:var(--sub);background:transparent}
+.mean{font-size:25px;font-weight:750;line-height:1.4;color:var(--ink)}
+.annot-line{background:var(--accent-field);border:1px solid var(--hair);border-left:2px solid var(--primary);border-radius:0 9px 9px 0;color:var(--primary)}
+.btn,.back,.mode-btn{padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;
+  background:var(--card);border:1px solid var(--line);color:var(--ink);box-shadow:var(--shadow-sm);min-height:40px}
+.btn:hover,.back:hover,.mode-btn:hover{transform:translateY(-2px);border-color:var(--primary)}
+.btn.primary{background:var(--primary);color:var(--on-primary);border-color:var(--primary);box-shadow:var(--shadow-sm)}
+.btn.primary:hover{background:var(--primary2)}
+.btn.green{background:var(--green);color:#fff;border-color:var(--green)}
+.btn.orange{background:var(--accent-field);color:var(--primary);border-color:var(--primary)}
+.btn:active,.back:active,.mode-btn:active,.grade-tab:active{transform:scale(.97)}
+.mode-btn.hot{background:var(--primary)!important;color:var(--on-primary)!important;border-color:var(--primary)!important;box-shadow:var(--shadow-sm)!important}
+.speed select{border:1px solid var(--hair);border-radius:10px;background:var(--card);color:var(--ink)}
+.side-card{padding:15px;border:1px solid var(--hair);border-radius:12px;background:var(--card);box-shadow:var(--shadow-sm)}
+.chip{padding:5px 9px;border-radius:8px;background:transparent;border:1px solid var(--hair);color:var(--sub)}
+.chip.done{background:transparent;color:var(--primary);border-color:var(--primary);text-decoration:line-through}
+.chip.cur{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.tip-list b{color:var(--ink)}
+.syllables span.on{background:var(--accent-field);color:var(--primary)}
+.syl-edit{border:1px solid var(--hair);border-radius:9px;background:var(--card);color:var(--sub)}
+.tools{right:20px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+.tools button{border-radius:9px;color:var(--sub);width:44px;height:44px}
+.tools button:hover{background:var(--accent-field);color:var(--primary)}
+.tools button.on{background:var(--primary);color:var(--on-primary)}
+.tools button .tip{background:var(--ink);color:var(--card-solid);border-radius:8px}
+.tools .divider{background:var(--hair)}
+.note-panel{right:8px;top:36px;height:calc(100% - 52px);border-radius:14px 0 0 14px;
+  background:var(--card);border:1px solid var(--line);border-right:0;box-shadow:var(--shadow);
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+.np-head,.np-foot{border-color:var(--hair);background:transparent}
+.np-head b{font-size:16px}
+textarea.note,input.annot{background:var(--card);border:1px solid var(--hair);border-radius:10px;color:var(--ink)}
+textarea.note:focus,input.annot:focus{border-color:var(--primary)}
+.np-sub::placeholder,textarea.note::placeholder,input.annot::placeholder{color:var(--sub)!important}
+.color-dot.on{border-color:var(--primary);box-shadow:0 0 0 2px var(--accent-field)}
+.save-state{color:var(--green)}
+/* 导入/预览弹窗：半透明玻璃 + 折光细边 */
+.import-modal{background:rgba(18,28,46,.28);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.import-box{background:var(--card-solid);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.import-head,.import-foot{border-color:var(--hair);background:transparent}
+.import-foot span{color:var(--sub)!important}
+.import-note{background:var(--accent-field);border-color:var(--hair);color:var(--ink)}
+.word-table th{background:var(--accent-field)}
+.word-table td,.word-table th{border-color:var(--hair)}
+.word-table input{background:var(--card-solid);border:1px solid var(--hair);color:var(--ink)}
+.word-table input:focus{border-color:var(--primary)}
+/* 演出层：深钛黑底 + 1px 顶部微光边（inset 高光，非发光）；冷蓝点缀，无霓虹 */
+.overlay{background:var(--stage-bg);color:var(--stage-ink);padding:38px 20px 20px;
+  box-shadow:var(--stage-top);-webkit-backdrop-filter:none;backdrop-filter:none}
+.overlay:before{content:"";position:fixed;left:0;right:0;top:0;height:1px;background:var(--stage-hi);pointer-events:none;z-index:1}
+.ov-head h2{color:var(--stage-ink);font-weight:700}
+.overlay button{background:var(--stage-field);border:1px solid var(--stage-line);border-radius:10px;color:var(--stage-ink);box-shadow:var(--stage-top)}
+.overlay button:hover{background:var(--stage-accent-soft);border-color:var(--stage-accent)}
+.overlay button.primary,.class-tabs button.on,.mode-btn.on{background:var(--stage-accent);border-color:var(--stage-accent);color:var(--stage-bg)}
+#ovClock{background:var(--stage-field)!important;color:var(--stage-ink)!important;border-color:var(--stage-line)!important}
+.ov-stage,.ov-side{background:var(--stage-panel);border:1px solid var(--stage-line);border-radius:14px;box-shadow:var(--stage-top)}
+.ov-side h3,.ov-side label,.ov-tip,.ov-stage .cycle,.ov-side .bgm-info{color:var(--stage-sub)}
+.ov-side select,.ov-side input[type=number],.bgm-line select,.bgm-line input[type=number],
+.td-toolbar select,.qr-row select{background:var(--stage-panel2);border:1px solid var(--stage-line);color:var(--stage-ink);border-radius:10px;color-scheme:dark}
+.ov-side option,.bgm-line option,.td-toolbar option,.qr-row select option{background:var(--stage-panel2);color:var(--stage-ink)}
+.ov-progress{background:var(--stage-line)}
+.ov-beat i{background:var(--stage-field);color:var(--stage-sub)}
+.ov-beat i.on{background:var(--stage-accent);color:var(--stage-bg)}
+.class-tabs button{background:var(--stage-field);color:var(--stage-sub);border-radius:10px}
+.dict-input{background:var(--stage-panel2);border:2px solid var(--stage-line);border-radius:10px;color:var(--stage-ink)}
+.dict-input::placeholder{color:var(--stage-sub)!important}
+.dict-list span{background:var(--stage-field)}
+.ov-word.c1,.ov-word.c2,.ov-word.c3,.ov-word.c4,.ov-word.c5,.ov-word.c6,.ov-word.c7,
+.td-toolbar .td-unit,.td-core-head h3 small,.td-progress,.td-bigword,.qr-flow b{color:var(--stage-accent)}
+.ov-word.flash{opacity:.14}
+.ov-word.follow.onbeat{color:var(--stage-accent);text-shadow:none}
+.ov-prompt,.ov-countdown{color:var(--stage-accent)}
+.ov-mean.big,.ov-word.lead{color:var(--stage-ink);text-shadow:none}
+/* 课文 / 听写 / 词根 / 快读：同一深钛黑玻璃世界，冷蓝选中，无发光 */
+.ls-sidebar,.td-core{background:var(--stage-panel);border:1px solid var(--stage-line);border-radius:14px;box-shadow:var(--stage-top)}
+.ls-tabs button{background:var(--stage-field);border:1px solid var(--stage-line);color:var(--stage-sub);border-radius:10px}
+.ls-tabs button.on{background:var(--stage-accent);border-color:var(--stage-accent);color:var(--stage-bg)}
+.ls-q{background:var(--stage-accent-soft);color:var(--stage-ink);border-radius:10px}
+.ls-u-item,.td-core-item,.qr-row{background:var(--stage-field);border:1px solid var(--stage-line);border-radius:10px}
+.ls-u-item:hover{background:var(--stage-accent-soft)}
+.ls-u-item.on{background:var(--stage-accent-soft);border-color:var(--stage-accent)}
+.ls-main,.ls-text,.td-stage{background:var(--stage-panel);border:1px solid var(--stage-line);border-radius:14px;box-shadow:var(--stage-top)}
+.ls-line{background:var(--stage-field);border:1px solid var(--stage-line);border-radius:10px}
+.ls-line:hover{background:var(--stage-accent-soft)}
+.ls-line.cur{background:var(--stage-accent-soft);border-color:var(--stage-accent);box-shadow:none}
+.ls-line .lsp{color:var(--stage-accent)}
+.ls-line .lst{color:var(--stage-ink)}
+.ls-line .lst.masked{color:var(--stage-sub)}
+.td-core-actions button,.td-btn{background:var(--stage-field);border:1px solid var(--stage-line);color:var(--stage-ink);border-radius:10px}
+.td-core-actions button:hover,.td-btn:hover{background:var(--stage-accent-soft);border-color:var(--stage-accent)}
+.td-core-item.on{background:var(--stage-accent-soft);border-color:var(--stage-accent)}
+.td-core-item input,.ls-toolbar .td-mode input[type=checkbox]{accent-color:var(--stage-accent)}
+.td-core-item.cur{box-shadow:0 0 0 2px var(--stage-accent)}
+.td-btn.orange{background:var(--stage-accent);border-color:var(--stage-accent);color:var(--stage-bg)}
+.td-btn.ok{background:var(--stage-green);border-color:var(--stage-green);color:var(--stage-bg)}
+.td-btn.no{background:var(--red);border-color:var(--red);color:#fff}
+.td-btn.play{background:var(--stage-accent);border-color:var(--stage-accent);color:var(--stage-bg)}
+.td-btn.play.on{background:var(--stage-ink);border-color:var(--stage-ink);color:var(--stage-bg)}
+.td-countdown,.td-result b{color:var(--stage-green)}
+.td-countdown:not(:empty){background:var(--stage-field);border:1px solid var(--stage-line)}
+.qr-flow,.quick-progress b{color:var(--stage-accent)!important}
+.roots-rules button,.roots-tabs button,.roots-playbar button,.qr-cls button{background:var(--stage-field);border:1px solid var(--stage-line);color:var(--stage-ink);border-radius:10px}
+.roots-tabs button.on,.roots-playbar button.on,.qr-cls button.on{background:var(--stage-accent);border-color:var(--stage-accent);color:var(--stage-bg)}
+.roots-rule,.roots-detail,.roots-word{background:var(--stage-field);border-color:var(--stage-line);border-radius:10px}
+.roots-rule.on{background:var(--stage-accent-soft);border-color:var(--stage-accent)}
+.roots-detail .rsay{background:var(--stage-accent-soft);color:var(--stage-ink)}
+.roots-detail .rtip{background:var(--stage-field);border-left:2px solid var(--stage-accent);color:var(--stage-ink)}
+.roots-word .wseg em{color:var(--stage-accent);background:var(--stage-accent-soft)}
+.roots-word.playing{border-color:var(--stage-accent);box-shadow:none}
+.roots-search{background:var(--stage-field);border-color:var(--stage-line);color:var(--stage-ink)}
+.root-hint{color:var(--stage-accent);background:var(--stage-accent-soft);border-color:var(--stage-accent)}
+#quickModal .import-box{background:var(--stage-panel);border:1px solid var(--stage-line);color:var(--stage-ink)}
+#quickModal .import-note{background:var(--stage-accent-soft);border-color:var(--stage-accent);color:var(--stage-ink)}
+#quickModal .import-note b{color:var(--stage-accent)}
+.qr-row>span{color:var(--stage-sub)}
+.qr-row>b{color:var(--stage-ink)}
+/* 遮罩卷帘展开：弹层从底部卷起，单次，尊重 reduced-motion */
+@keyframes lgCurtain{from{clip-path:inset(0 0 100% 0);opacity:.6}to{clip-path:inset(0 0 0 0);opacity:1}}
+.overlay.open,.import-modal.open{animation:lgCurtain .34s cubic-bezier(.2,.8,.2,1)}
+/* 滚动柔焦渐显：JS 加 .lg-arm 才生效，失败时内容照常可见 */
+.lg-arm .lg-rv{opacity:0;filter:blur(8px);transform:translateY(10px);transition:opacity .55s ease,filter .55s ease,transform .55s ease}
+.lg-arm .lg-rv.lg-in{opacity:1;filter:none;transform:none}
+/* 全局浏览器表面与焦点：同色细环，绝无霓虹 */
+::selection{background:var(--accent-field)}
+::-webkit-scrollbar-thumb{background:var(--hair)}
+::-webkit-scrollbar-thumb:hover{background:var(--hair)}
+:focus-visible{outline:2px solid var(--primary)!important;outline-offset:2px!important}
+.overlay :focus-visible{outline-color:var(--stage-accent)!important}
+/* 微交互：统一时长 */
+.card,.unit-btn,.stat,.chip,.back,.btn,.mode-btn,.grade-tab,.ls-u-item,.td-core-item{
+  transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease}
+/* 旧深色/浅色硬编码规则特异性更高，按 html 前缀逐条改走变量 */
+html.dark .stat b,html.dark .badge,html.dark .quick-progress b{color:var(--primary)}
+html.dark .unit-btn:hover{border-color:var(--primary)}
+html.dark .grade-tab.on,html.dark .mode-btn.on{background:var(--primary);color:var(--on-primary)}
+html.dark .tools button:hover{background:var(--accent-field)}
+html.dark .import-note{background:var(--accent-field);border-color:var(--hair);color:var(--ink)}
+html.dark .color-dot.on{border-color:var(--primary)}
+html.dark .stage-tag{background:var(--accent-field);color:var(--primary)}
+html.dark .root-hint{background:var(--accent-field);border-color:var(--primary);color:var(--primary)}
+html .stat b{color:var(--primary)}
+html .badge{background:var(--accent-field);color:var(--primary)}
+html .grade-tab.on{background:var(--primary);color:var(--on-primary)}
+html .chip.cur{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+html .tools button.on{background:var(--primary)}
+html .class-tabs button.on{background:var(--primary)}
+html .color-dot.on{border-color:var(--primary)}
+/* 工具轨标注色：覆盖 HTML 内联写死色，统一走主题变量 */
+#tY{background:var(--mark-y)!important}
+#tG{background:var(--mark-g)!important}
+#tB{background:var(--mark-b)!important}
+#tP{background:var(--mark-p)!important}
+.color-dot[data-color=y]{background:var(--mark-y)!important}
+.color-dot[data-color=g]{background:var(--mark-g)!important}
+.color-dot[data-color=b]{background:var(--mark-b)!important}
+.color-dot[data-color=p]{background:var(--mark-p)!important}
+/* 演出层时钟：覆盖 ov-head 内联写死色，走演出令牌 */
+.overlay #ovClock,#ovClock{background:var(--stage-clock-bg)!important;color:var(--stage-clock-ink)!important;border-color:var(--stage-clock-line)!important}
+/* 课文/听写按钮：始终走变量，不写死弹窗色 */
+#btnLesson,#btnTDict{color:var(--primary)!important;border-color:var(--primary)!important}
+#btnLesson:hover,#btnTDict:hover{background:var(--accent-field)}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;
+    transition-duration:.001ms!important;scroll-behavior:auto!important}
+  .lg-arm .lg-rv{opacity:1!important;filter:none!important;transform:none!important}
+}
+/* ===== liquid-glass world : END ===== */
 </style>
 <script>try{if(localStorage.getItem('eng_read_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
 </head>
@@ -691,7 +971,7 @@ html.dark .root-hint{background:rgba(10,132,255,.2);border-color:rgba(10,132,255
     <div class="pill">已掌握 <b id="hdrMastered">0</b> 词</div>
     <div class="pill">📖 <b id="hdrUnits">0</b> 单元</div>
     <button class="btn sm primary" id="btnQuickRead">🚀 一键开读</button>
-    <button class="btn sm" id="btnLesson" style="border-color:#0a84ff;color:#0a84ff">📖 课文听力</button>
+    <button class="btn sm" id="btnLesson">📖 课文听力</button>
     <button class="btn sm" id="btnRoots">🌳 词根记忆</button>
     <button class="btn sm" id="btnImport">📥 导入/编辑词表</button>
   </header>
@@ -720,7 +1000,7 @@ html.dark .root-hint{background:rgba(10,132,255,.2);border-color:rgba(10,132,255
         <button class="mode-btn" id="btnAuto">▶ 连续跟读</button>
         <button class="mode-btn hot" id="btnRead">🚀 全自动早读</button>
         <button class="mode-btn" id="btnDict">✍️ 自动听写</button>
-        <button class="mode-btn" id="btnTDict" style="border-color:#ff9f0a;color:#ff9f0a">👨‍🏫 老师报听写</button>
+        <button class="mode-btn" id="btnTDict">👨‍🏫 老师报听写</button>
       </div>
     </div>
     <div class="study-layout">
@@ -797,7 +1077,7 @@ html.dark .root-hint{background:rgba(10,132,255,.2);border-color:rgba(10,132,255
         <div class="qr-row"><span>开读单元</span><b id="qrUnit">—</b></div>
         <div class="qr-row"><span>单词数量</span><b id="qrCount">—</b></div>
         <div class="qr-row"><span>早读范围</span><select id="qrScope"><option value="all">本单元全部单词</option><option value="undone">只看未掌握</option><option value="fav">只看收藏</option><option value="wrong">只看错题本</option></select></div>
-        <div class="qr-row"><span>领读语速</span><select id="qrRate"><option value="0.5">0.5× 超慢</option><option value="0.75" selected>0.75× 慢速</option><option value="1">1× 正常</option><option value="1.25">1.25× 快速</option></select></div>
+        <div class="qr-row"><span>领读语速</span><select id="qrRate"><option value="0.75">0.75× 慢速</option><option value="1" selected>1× 正常</option><option value="1.25">1.25× 快速</option></select></div>
         <div class="qr-row"><span>播放方式</span><select id="qrLoop"><option value="once" selected>播放一遍后结束</option><option value="loop">整组循环</option></select></div>
         <div class="qr-row"><span>班级</span><div class="qr-cls"><button class="on" data-cls="A">一班</button><button data-cls="B">二班</button></div></div>
       </div>
@@ -928,7 +1208,7 @@ html.dark .root-hint{background:rgba(10,132,255,.2);border-color:rgba(10,132,255
       <h3>⚙️ 早读参数</h3>
       <label>早读范围</label><select id="rdScope"><option value="all">本单元全部单词</option><option value="undone">只看未掌握</option><option value="fav">只看收藏</option><option value="wrong">只看错题本</option></select>
       <label>词间停顿</label><select id="rdGap"><option value="400">0.4 秒</option><option value="800" selected>0.8 秒</option><option value="1500">1.5 秒</option></select>
-      <label>领读语速</label><select id="rdRate"><option value="0.75">0.75× 慢速</option><option value="1" selected>1× 正常</option><option value="1.25">1.25× 快速</option></select>
+      <label>领读语速</label><select id="rdRate"><option value="0.5">0.5× 超慢</option><option value="0.75" selected>0.75× 慢速</option><option value="1">1× 正常</option><option value="1.25">1.25× 快速</option></select>
       <label>播放方式</label><select id="rdLoop"><option value="once" selected>播放一遍后结束</option><option value="loop">整组循环（直到手动停止）</option></select>
       <label class="chk"><input type="checkbox" id="bgmSync" checked> 跟读随节拍闪现</label>
       <label class="chk"><input type="checkbox" id="rdBeat"> 无伴奏时合成鼓点</label>
@@ -960,7 +1240,7 @@ html.dark .root-hint{background:rgba(10,132,255,.2);border-color:rgba(10,132,255
   <div class="ov-grid">
     <div class="ov-stage">
       <div class="cycle" id="dictCycle">听发音，写出单词</div>
-      <div class="ov-word" id="dictHidden" style="font-size:clamp(46px,8vw,86px);color:#6d7aa3">🔊 听我说</div>
+      <div class="ov-word" id="dictHidden" style="font-size:clamp(46px,8vw,86px);color:#c6b9a4">🔊 听我说</div>
       <input class="dict-input" id="dictInput" placeholder="在这里拼写单词" autocomplete="off" autocapitalize="off" spellcheck="false">
       <div class="dict-fb" id="dictFb"></div>
       <div class="controls"><button class="btn primary" id="dictPlay">🔊 再听一遍</button><button class="btn green" id="dictCheck">提交</button><button class="btn" id="dictSkip">跳过 →</button></div>
@@ -1409,7 +1689,14 @@ function importBackup(file){
     if(!d.sylFix) d.sylFix={};
     if(!d.coreWords) d.coreWords={};
     if(!d.tdGap) d.tdGap=6;
-    state=d; ensureToday(); applyPrefs(); rebuildUnits(); save(); closeNote(); goHome(); updateClassStat(); toast('进度已恢复'); }catch(e){ toast('备份文件格式不正确'); } };
+    state=d; ensureToday(); applyPrefs();
+/* 一次性语速迁移：默认由1×改为0.75×并加0.5×超慢档，纠正本机旧偏好 */
+if(!state.speedFixV2){
+  ['speed','rdRate','dictRate'].forEach(function(id){var el=$(id); if(el) el.value='0.75';});
+  if(state.prefs){['speed','rdRate','dictRate'].forEach(function(id){state.prefs[id]='0.75';});}
+  state.speedFixV2=true; save();
+}
+ rebuildUnits(); save(); closeNote(); goHome(); updateClassStat(); toast('进度已恢复'); }catch(e){ toast('备份文件格式不正确'); } };
   r.readAsText(file);
 }
 
@@ -2275,15 +2562,112 @@ rebuildUnits();
 state.current = state.current && UNITS.some(u=>u.id===state.current) ? state.current : UNITS[0].id;
 ensureToday();
 applyPrefs();
-/* 一次性语速迁移：默认由1×改为0.75×并加0.5×超慢档，纠正本机旧偏好 */
-if(!state.speedFixV2){
-  ['speed','rdRate','dictRate'].forEach(function(id){var el=$(id); if(el) el.value='0.75';});
-  if(state.prefs){['speed','rdRate','dictRate'].forEach(function(id){state.prefs[id]='0.75';});}
-  state.speedFixV2=true; save();
-}
 save();
 renderHome();
 updateClassStat();
+/* ===== a11y: overlay focus trap : BEGIN ===== */
+(function(){
+  // 所有通过 classList.add('open') 显示的层；notePanel 是侧滑面板，同样纳入
+  var LAYERS = ['readOverlay','dictOverlay','tdictOverlay','lessonOverlay','rootsOverlay',
+                'importModal','quickModal','ledgerModal','notePanel'];
+  var FOCUSABLE = 'button:not([disabled]),select:not([disabled]),input:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])';
+  var active = null, opener = null;
+
+  function visible(el){
+    if(!el) return false;
+    if(!el.classList.contains('open')) return false;
+    var st = getComputedStyle(el);
+    return st.display !== 'none' && st.visibility !== 'hidden';
+  }
+  function currentLayer(){
+    // 取最上层的已打开层（后面的 z-index 更高，数组顺序即优先级）
+    for(var i=LAYERS.length-1;i>=0;i--){
+      var el=document.getElementById(LAYERS[i]);
+      if(visible(el)) return el;
+    }
+    return null;
+  }
+  function firstFocus(el){
+    var list=el.querySelectorAll(FOCUSABLE);
+    for(var i=0;i<list.length;i++){
+      var n=list[i], r=n.getBoundingClientRect();
+      if(r.width>0 && r.height>0) return n;
+    }
+    return el;
+  }
+  function onKey(e){
+    var layer=currentLayer();
+    if(!layer) return;
+    if(e.key==='Escape'){
+      // 学习快捷键（空格/方向键）在弹层打开时不处理，Esc 只负责关闭顶层
+      e.preventDefault();
+      var closeMap={
+        readOverlay:'stopRead', dictOverlay:'stopDict', tdictOverlay:'closeTDict',
+        lessonOverlay:'closeLesson', rootsOverlay:'closeRoots', importModal:'closeImport',
+        quickModal:'closeQuickRead', ledgerModal:'closeLedger', notePanel:'closeNote'
+      };
+      var fn=closeMap[layer.id];
+      if(typeof window[fn]==='function'){ window[fn](); }
+      else { layer.classList.remove('open'); }
+      if(opener && document.contains(opener)){ try{opener.focus()}catch(x){} }
+      active=null; opener=null;
+      return;
+    }
+    if(e.key==='Tab'){
+      var nodes=[].slice.call(layer.querySelectorAll(FOCUSABLE)).filter(function(n){
+        var r=n.getBoundingClientRect(); return r.width>0 && r.height>0 && getComputedStyle(n).visibility!=='hidden';
+      });
+      if(!nodes.length){ e.preventDefault(); layer.focus && layer.focus(); return; }
+      var first=nodes[0], last=nodes[nodes.length-1];
+      if(e.shiftKey && document.activeElement===first){ e.preventDefault(); last.focus(); }
+      else if(!e.shiftKey && document.activeElement===last){ e.preventDefault(); first.focus(); }
+      else if(!layer.contains(document.activeElement)){ e.preventDefault(); first.focus(); }
+    }
+  }
+  // 用点击委托捕获触发者：点击后微任务里若出现新弹层，记住这次的按钮
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    while(t && t!==document.body){
+      if(t.tagName==='BUTTON' || t.tagName==='A'){
+        var b=t;
+        setTimeout(function(){
+          var layer=currentLayer();
+          if(layer && layer!==active){ active=layer; opener=b; setTimeout(function(){firstFocus(layer).focus()},0); }
+        },0);
+        return;
+      }
+      t=t.parentElement;
+    }
+  },true);
+  document.addEventListener('keydown',onKey,true);
+})();
+/* ===== a11y: overlay focus trap : END ===== */
+
+/* ===== liquid-glass: scroll reveal + intro : BEGIN ===== */
+(function(){
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 开场：只对首屏卡片做一次性淡入上浮，不阻塞交互
+  if(!reduce){
+    var intro = document.querySelectorAll('.home-stats,.home-right,.word-card');
+    for(var i=0;i<intro.length;i++){
+      intro[i].style.animation='lgIntroRise .38s cubic-bezier(.2,.8,.2,1) both';
+      intro[i].style.animationDelay=(i*0.05)+'s';
+    }
+  }
+  // 滚动柔焦渐显：仅在 IO 可用时上 armed，失败/不支持则内容保持可见
+  if(reduce || !('IntersectionObserver' in window)) return;
+  var targets = document.querySelectorAll('.stat,.home-right,.hard-card,.side-card');
+  if(!targets.length) return;
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('lg-in'); io.unobserve(e.target); } });
+  },{root:null,rootMargin:'0px 0px -6% 0px',threshold:.06});
+  document.body.classList.add('lg-arm');
+  targets.forEach(function(t){ t.classList.add('lg-rv'); io.observe(t); });
+  // 兜底：1.2s 后无论如何揭开，杜绝滚动容器导致内容永久隐藏
+  setTimeout(function(){ document.querySelectorAll('.lg-rv').forEach(function(t){ t.classList.add('lg-in'); }); },1200);
+})();
+/* ===== liquid-glass: scroll reveal + intro : END ===== */
+
 </script>
 <script>
 document.querySelectorAll('.sidebar-a button').forEach(function(b){b.onclick=function(){
@@ -2329,6 +2713,9 @@ document.querySelectorAll('.sidebar-a button').forEach(function(b){b.onclick=fun
   });
 })();
 </script>
+
+</body>
+</html>
 
 </body>
 </html>
