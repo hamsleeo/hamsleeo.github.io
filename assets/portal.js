@@ -13,6 +13,26 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  /* emoji 图标统一换成 lucide 线性图标：只映射已知的清单图标，
+     云端后台自定义的其他 icon 原样输出，避免把后台配的符号弄丢。 */
+  var ICON_SVG = {
+    '⛰️': '<path d="m8 3 4 8 5-5 5 13H2l5-8Z"/>',
+    '🗓️': '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    '🃏': '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+    '🏝️': '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+    '▤': '<path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="4" width="3" height="14"/>',
+    '🖥️': '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+    '◫': '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h9.6a2 2 0 0 0 1.7-3l-5-9V3"/>',
+    '▧': '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+    '🎧': '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>',
+    '📣': '<path d="m3 11 18-5v12L3 14v-3Z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+    '◈': '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>'
+  };
+  function iconHtml(sym) {
+    var paths = ICON_SVG[sym];
+    if (!paths) return esc(sym || '◈');
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
+  }
   function safeUrl(u) {
     var v = String(u || '').trim();
     if (!v || /^\s*javascript:/i.test(v) || /^\s*data:/i.test(v)) return '';
@@ -149,7 +169,7 @@
     return '' +
       '<article class="card" data-id="' + esc(t.id) + '" style="--c1:' + esc(c[0]) + ';--c2:' + esc(c[1]) + ';animation-delay:' + (i * 45) + 'ms">' +
         '<div class="thumb">' + badge +
-          '<div class="thumb-icon">' + esc(t.icon || '◈') + '</div>' +
+          '<div class="thumb-icon">' + iconHtml(t.icon) + '</div>' +
           '<div class="thumb-label">' + esc(t.tagline || '') + '</div>' +
         '</div>' +
         '<div class="card-body">' +
@@ -188,7 +208,7 @@
     sec.hidden = false;
     $('recentList').innerHTML = valid.map(function (r) {
       return '<a class="recent-item" href="#" data-recent="' + esc(r.id) + '">' +
-        '<span class="e">' + esc(r.icon || '◈') + '</span>' + esc(r.name) +
+        '<span class="e">' + iconHtml(r.icon) + '</span>' + esc(r.name) +
         '<span class="t">' + timeAgo(r.ts) + '</span></a>';
     }).join('');
   }

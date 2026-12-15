@@ -103,7 +103,7 @@ button { cursor: pointer; }
 .eyebrow i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
 .hero h1 {
   font-size: clamp(32px, 5.2vw, 54px); line-height: 1.2; margin: 20px 0 12px;
-  letter-spacing: 1px; font-weight: 850;
+  letter-spacing: 1px; font-weight: 700;
   background: linear-gradient(100deg, #43e08a 10%, #a8ff9e 55%, #7de3ff 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 0 22px rgba(67, 224, 138, .35));
@@ -115,7 +115,7 @@ button { cursor: pointer; }
   padding: 10px 18px; min-width: 128px; text-align: left;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .03);
 }
-.stat b { display: block; color: var(--green-2); font-size: 22px; line-height: 1.2; letter-spacing: -.5px; }
+.stat b { display: block; color: var(--green-2); font-size: 22px; line-height: 1.2; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
 .stat span { color: var(--ink-3); font-size: 11.5px; }
 .stat .dots { display: flex; gap: 3px; margin-top: 7px; }
 .stat .dots i { width: 7px; height: 7px; border-radius: 2px; background: var(--green); opacity: .85; }
@@ -173,7 +173,8 @@ button { cursor: pointer; }
   content: ""; position: absolute; width: 150px; height: 150px; border-radius: 50%;
   left: -52px; bottom: -92px; border: 22px solid rgba(255, 255, 255, .07);
 }
-.thumb-icon { font-size: 62px; line-height: 1; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .35)); z-index: 1; transition: transform .25s; }
+.thumb-icon { font-size: 62px; line-height: 1; color: rgba(255, 255, 255, .94); filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .35)); z-index: 1; transition: transform .25s; }
+.thumb-icon svg { display: block; width: 1em; height: 1em; }
 .card:hover .thumb-icon { transform: scale(1.08) rotate(-4deg); }
 .thumb-label {
   position: absolute; left: 14px; bottom: 13px; z-index: 2;
@@ -231,6 +232,7 @@ button { cursor: pointer; }
 }
 .recent-item:hover { border-color: rgba(67, 224, 138, .4); transform: translateY(-2px); }
 .recent-item .e { font-size: 18px; }
+.recent-item .e svg { display: inline-block; width: 1em; height: 1em; vertical-align: -3px; }
 .recent-item .t { color: var(--ink-3); font-size: 11.5px; margin-left: 6px; }
 .cloud-note {
   margin-top: 14px; padding: 11px 15px; border-radius: 12px;
