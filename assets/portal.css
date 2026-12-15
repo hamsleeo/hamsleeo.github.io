@@ -72,9 +72,7 @@ button { cursor: pointer; }
 .site-header .wrap { display: flex; align-items: center; gap: 14px; height: 66px; }
 .logo {
   width: 36px; height: 36px; flex: 0 0 36px; border-radius: 11px;
-  display: grid; place-items: center;
-  background: var(--green-deep);
-  color: #07140e; font-size: 17px; font-weight: 750;
+  display: block; object-fit: cover;
   box-shadow: inset 0 1px 0 var(--hair);
 }
 .brand-name { font-weight: 750; font-size: 16px; letter-spacing: .2px; white-space: nowrap; }
