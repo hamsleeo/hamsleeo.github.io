@@ -1,12 +1,12 @@
 /* 成员与班级管理后台 */
 .staff-wrap { max-width: 1080px; }
-.staff-who { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 14px; background: rgba(67,224,138,.07); border: 1px solid var(--line); border-radius: 10px; color: var(--ink-2); font-size: 12.5px; }
+.staff-who { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 14px; background: rgba(var(--green-rgb),.07); border: 1px solid var(--line); border-radius: 10px; color: var(--ink-2); font-size: 12.5px; }
 .staff-who b { color: var(--ink); }
-.staff-who .who-chip { padding: 2px 9px; border-radius: 20px; border: 1px solid rgba(67,224,138,.4); color: var(--green-2); font-size: 11.5px; }
+.staff-who .who-chip { padding: 2px 9px; border-radius: 20px; border: 1px solid rgba(var(--green-rgb),.4); color: var(--green-2); font-size: 11.5px; }
 .staff-who .who-tip { color: var(--ink-3); }
 .staff-tabs { display: flex; gap: 6px; flex-wrap: wrap; padding: 4px; background: rgba(8,15,19,.7); border: 1px solid var(--line); border-radius: 11px; margin-bottom: 16px; }
 .stab { border: 0; background: transparent; color: var(--ink-2); font-size: 13px; padding: 9px 14px; border-radius: 8px; cursor: pointer; font-family: inherit; }
-.stab.active { background: rgba(67,224,138,.14); color: var(--green-2); font-weight: 650; }
+.stab.active { background: rgba(var(--green-rgb),.14); color: var(--green-2); font-weight: 650; }
 .stab .cnt { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 3px; border-radius: 10px; background: rgba(245,194,91,.2); color: var(--amber); font-size: 11px; }
 .staff-panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); padding: 20px; }
 .staff-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -25,12 +25,12 @@
 .staff-tr .cell b { color: var(--ink); font-weight: 650; }
 .staff-tr .ops { display: flex; gap: 5px; flex-wrap: wrap; }
 .mini { border: 1px solid var(--line); background: rgba(8,15,19,.6); color: var(--ink-2); border-radius: 7px; padding: 4px 9px; font-size: 11.5px; cursor: pointer; font-family: inherit; white-space: nowrap; }
-.mini:hover { color: var(--green-2); border-color: rgba(67,224,138,.45); }
+.mini:hover { color: var(--green-2); border-color: rgba(var(--green-rgb),.45); }
 .mini.primary { background: var(--green-deep); border-color: var(--green-deep); color: #fff; }
 .mini.danger:hover { color: #f3a9a9; border-color: rgba(243,169,169,.5); }
 .staff-empty { padding: 22px; text-align: center; color: var(--ink-3); font-size: 12.5px; }
 .pill { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; border: 1px solid var(--line); color: var(--ink-2); }
-.pill.ok { color: var(--green-2); border-color: rgba(67,224,138,.4); }
+.pill.ok { color: var(--green-2); border-color: rgba(var(--green-rgb),.4); }
 .pill.wait { color: var(--amber); border-color: rgba(245,194,91,.4); }
 .pill.no { color: #f3a9a9; border-color: rgba(243,169,169,.4); }
 .staff-form-row { display: grid; grid-template-columns: 1.4fr 1.2fr 1fr auto; gap: 10px; align-items: end; margin-bottom: 16px; }

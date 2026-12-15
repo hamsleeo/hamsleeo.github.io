@@ -11,7 +11,7 @@
 .admin-card .card-desc strong { color: var(--green-2); }
 .tabs { display: flex; gap: 6px; padding: 4px; background: rgba(8, 15, 19, .7); border: 1px solid var(--line); border-radius: 11px; margin-bottom: 18px; }
 .tab { flex: 1; border: 0; background: transparent; color: var(--ink-2); font-size: 13px; padding: 8px; border-radius: 8px; transition: .15s; }
-.tab.active { background: rgba(67, 224, 138, .14); color: var(--green-2); font-weight: 650; }
+.tab.active { background: rgba(var(--green-rgb), .14); color: var(--green-2); font-weight: 650; }
 .admin-card .btn { width: 100%; justify-content: center; padding: 11px; }
 .msg { min-height: 20px; margin: 12px 0 0; font-size: 12.5px; line-height: 1.6; color: #f3a9a9; }
 .msg.ok { color: var(--green-2); }
@@ -32,14 +32,14 @@
 .table-head { background: rgba(8, 15, 19, .55); color: var(--ink-3); font-size: 11.5px; font-weight: 650; letter-spacing: .3px; border-bottom: 1px solid var(--line-soft); }
 .tool-row { border-bottom: 1px solid var(--line-soft); font-size: 13px; }
 .tool-row:last-child { border-bottom: 0; }
-.tool-row:hover { background: rgba(67, 224, 138, .035); }
+.tool-row:hover { background: rgba(var(--green-rgb), .035); }
 .tool-row .e { font-size: 24px; text-align: center; }
 .tool-row .nm { font-weight: 650; color: var(--ink); }
 .tool-row .sub { color: var(--ink-3); font-size: 11.5px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tool-row .cat { color: var(--ink-2); font-size: 12px; }
 .tool-row .sort { color: var(--ink-3); font-size: 12px; text-align: center; }
 .status { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; white-space: nowrap; }
-.status i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 7px rgba(67, 224, 138, .6); }
+.status i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
 .status.off { color: var(--ink-3); }
 .status.off i { background: #5d6f68; box-shadow: none; }
 .row-actions { display: flex; gap: 5px; justify-content: flex-end; }
@@ -47,7 +47,7 @@
   border: 1px solid var(--line); background: rgba(22, 34, 42, .6); color: var(--ink-2);
   border-radius: 8px; padding: 5px 9px; font-size: 11.5px; white-space: nowrap;
 }
-.row-actions button:hover { color: var(--green-2); border-color: rgba(67, 224, 138, .4); }
+.row-actions button:hover { color: var(--green-2); border-color: rgba(var(--green-rgb), .4); }
 .row-actions button.danger:hover { color: #ff9b9b; border-color: rgba(255, 155, 155, .4); }
 .admin-hint { color: var(--ink-3); font-size: 12px; margin-top: 14px; line-height: 1.7; }
 .admin-empty { padding: 42px 20px; text-align: center; color: var(--ink-2); }
@@ -64,12 +64,12 @@
 .admin-who {
   display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
   padding: 10px 14px; margin-bottom: 12px; font-size: 12.5px; color: var(--ink-2);
-  background: rgba(67, 224, 138, .05); border: 1px solid rgba(67, 224, 138, .18);
+  background: rgba(var(--green-rgb), .05); border: 1px solid rgba(var(--green-rgb), .18);
   border-radius: 10px;
 }
 .admin-who b { color: var(--ink); font-weight: 700; }
-.who-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px rgba(67, 224, 138, .7); }
-.who-chip { padding: 2px 8px; border-radius: 6px; font-size: 11px; color: var(--green-2); background: rgba(67, 224, 138, .14); }
+.who-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+.who-chip { padding: 2px 8px; border-radius: 6px; font-size: 11px; color: var(--green-2); background: rgba(var(--green-rgb), .14); }
 .who-tip { color: var(--ink-3); font-size: 11.5px; }
 .admin-empty .btn { width: auto; vertical-align: middle; margin-left: 6px; }
 
@@ -77,7 +77,7 @@
 .modal .field-row { grid-template-columns: 1fr 1fr; }
 .form-intro {
   margin: 0 0 16px; padding: 10px 12px; border-radius: 9px;
-  background: rgba(67, 224, 138, .06); border: 1px solid rgba(67, 224, 138, .15);
+  background: rgba(var(--green-rgb), .06); border: 1px solid rgba(var(--green-rgb), .15);
   color: var(--ink-2); font-size: 12.5px; line-height: 1.65;
 }
 .form-intro b { color: var(--green-2); }

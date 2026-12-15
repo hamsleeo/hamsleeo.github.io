@@ -6,10 +6,10 @@
   border: 1px solid var(--line); background: rgba(16, 26, 32, .7); color: var(--ink-2);
   padding: 9px 18px; border-radius: 11px; font-size: 13.5px; font-weight: 650; transition: .16s;
 }
-.admin-tabs .atab:hover { border-color: rgba(67, 224, 138, .4); color: var(--ink); }
+.admin-tabs .atab:hover { border-color: rgba(var(--green-rgb), .4); color: var(--ink); }
 .admin-tabs .atab.active {
-  background: rgba(67, 224, 138, .14); border-color: rgba(67, 224, 138, .55);
-  color: var(--green-2); box-shadow: 0 0 16px rgba(67, 224, 138, .1);
+  background: rgba(var(--green-rgb), .14); border-color: rgba(var(--green-rgb), .55);
+  color: var(--green-2);
 }
 
 .dl-setup {
