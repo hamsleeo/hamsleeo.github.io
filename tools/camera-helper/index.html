@@ -84,8 +84,9 @@
   </div>
 
   <div class="bar">
-    <label>考号<input id="sid" type="text" inputmode="numeric" placeholder="如 0301" title="填第一个考生考号，末尾座位号自动 +1，考场号不变"></label>
-    <span style="color:var(--muted);font-size:12px">填第一个考号（如 0301）→ 拍完第2面末尾座位号自动 +1（0302）、切回第1面。文件命名「考号_第1面 / 第2面」，填错可改缩略图下的名字。</span>
+    <label>起始考号<input id="sid" type="text" inputmode="numeric" placeholder="如 7101" title="填第一个考生的考号，如七年级1考场01座填 7101"></label>
+    <label>每场人数<input id="perRoom" type="text" inputmode="numeric" value="30" title="每个考场多少人，坐满自动跳下一考场；默认30"></label>
+    <span style="color:var(--muted);font-size:12px">填第一个考号（如 7101）→ 拍完第2面座位 +1；坐满（7130）自动跳下一考场（7201）。文件命名「考号_第1面 / 第2面」，填错可改缩略图下的名字。</span>
   </div>
 
   <div class="view" id="view">
@@ -113,7 +114,7 @@
     <b>拍照要点：</b>把答题卡平放在桌面（最好深色或纯色背景），四角对准屏幕上的取景框；手机尽量正对纸面、别倾斜；
     光线不足点「补光灯」，手别抖。纸张超出画面、太小、没对准，取景框会<b style="color:var(--bad)">红色闪烁</b>且无法拍照。<br>
     <b>安装：</b>手机浏览器打开本页面 → 菜单选「添加到主屏幕」，即可像 App 一样全屏使用、离线可开。需 HTTPS 打开一次完成安装。
-    <b>按考号连拍：</b>填第一个考生考号（如 0301，考场号+座位号）→ 默认「第1面」，拍完切「第2面」且考号不变；翻面拍完第2面，末尾座位号自动 +1（0302）、切回第1面，直接走向下一个座位。两张命名「考号_第1面 / 第2面」，下载时一眼配对；填错可改缩略图下的名字。<br>
+    <b>按考号连拍：</b>考号=考场段+座位（末两位），如七年级1考场01座填 7101。默认「第1面」，拍完切「第2面」考号不变；翻面拍完第2面座位自动 +1（7102），坐满「每场人数」（7130）自动跳下一考场（7201），切回第1面。两张命名「考号_第1面 / 第2面」，下载时一眼配对；填错可改缩略图下的名字。<br>
     <b>拍照后：</b>点底部缩略图下载原图到手机，再用阅卷系统上传（本助手不连阅卷系统、不上传任何数据）。
   </div>
 </div>
@@ -330,13 +331,19 @@
   }
 
   function safeName(s){return (s||'').trim().replace(/[\\/:*?"<>|]/g,'_');}
-  // 座位号递增：只给末尾数字段 +1，保持位数与前导零（0301→0302、0310→0311）
+  // 考号递增：末两位是座位(01..N)，前段是考场号；坐满则考场段+1、座位回01
+  // 7101→7102 … 7129→7130 →(坐满)→ 7201；8130→8201
   function nextSeat(raw){
-    const m=String(raw).match(/^(.*?)(\d+)$/);
+    const s=String(raw).trim();
+    const m=s.match(/^(\D*)(\d*)(\d{2})$/); // 前缀 / 考场段 / 末两位座位
     if(!m) return null;
-    const prefix=m[1], digits=m[2];
-    const next=(BigInt(digits)+1n).toString().padStart(digits.length,'0');
-    return prefix+next;
+    const prefix=m[1], room=m[2], seat=parseInt(m[3],10);
+    const per=Math.max(1,parseInt(document.getElementById('perRoom').value,10)||30);
+    if(seat<per) return prefix+room+String(seat+1).padStart(2,'0');
+    // 坐满：考场段 +1（保留位数），座位回 01
+    if(!room) return null;
+    const nextRoom=(BigInt(room)+1n).toString().padStart(room.length,'0');
+    return prefix+nextRoom+'01';
   }
   function baseName(){
     const sid=safeName(sidInp.value);
