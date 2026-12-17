@@ -25,6 +25,9 @@
   .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
   select,button{font-family:inherit;font-size:14px;border-radius:10px;border:1px solid var(--line);
     background:var(--panel);color:var(--txt);padding:9px 13px;cursor:pointer}
+  input{font-family:inherit;font-size:14px;border-radius:10px;border:1px solid var(--line);
+    background:var(--panel);color:var(--txt);padding:9px 13px;width:132px}
+  .side-btn.on{background:var(--pri);border-color:var(--pri);color:#fff}
   button:disabled{opacity:.45;cursor:not-allowed}
   .view{position:relative;width:100%;background:#000;border-radius:14px;overflow:hidden;
     box-shadow:0 0 0 2px var(--line)}
@@ -44,8 +47,12 @@
   .shutter.ready{background:var(--ok)}
   .row{display:flex;gap:10px;margin-top:10px}
   .row button{flex:1}
-  .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-  .thumbs img{width:88px;border-radius:8px;border:1px solid var(--line);cursor:pointer}
+  .thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .thumb{width:88px;text-align:center}
+  .thumb img{width:88px;border-radius:8px;border:1px solid var(--line);cursor:pointer;display:block}
+  .thumb label{display:block;font-size:11px;color:var(--muted);margin-top:3px;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+  .thumb label input{width:100%;font-size:11px;padding:3px 4px;margin-top:3px;text-align:center}
   .tip{color:var(--muted);font-size:12px;line-height:1.7;margin-top:14px;
     border-top:1px solid var(--line);padding-top:12px}
   .hidden{display:none}
@@ -69,9 +76,16 @@
         <option value="landscape">横拍</option>
       </select>
     </label>
+    <button id="sideFront" class="side-btn on" title="当前拍正面">第1面</button>
+    <button id="sideBack" class="side-btn" title="当前拍反面">第2面</button>
     <button id="torchBtn" title="光线不足时打开手机闪光灯补光">🔦 补光灯</button>
     <button id="startBtn">开启摄像头</button>
     <button id="installBtn" class="hidden" title="添加到手机主屏幕，像 App 一样全屏使用">📲 安装到主屏</button>
+  </div>
+
+  <div class="bar">
+    <label>考号<input id="sid" placeholder="学生考号" maxlength="24" title="填一次，正反面自动用同一考号命名"></label>
+    <span style="color:var(--muted);font-size:12px">填考号后自动按「考号_第1面 / 第2面」命名；拍完自动翻面，填错可改缩略图下的名字。</span>
   </div>
 
   <div class="view" id="view">
@@ -99,6 +113,7 @@
     <b>拍照要点：</b>把答题卡平放在桌面（最好深色或纯色背景），四角对准屏幕上的取景框；手机尽量正对纸面、别倾斜；
     光线不足点「补光灯」，手别抖。纸张超出画面、太小、没对准，取景框会<b style="color:var(--bad)">红色闪烁</b>且无法拍照。<br>
     <b>安装：</b>手机浏览器打开本页面 → 菜单选「添加到主屏幕」，即可像 App 一样全屏使用、离线可开。需 HTTPS 打开一次完成安装。
+    <b>双面卷：</b>先在上方填考号 → 默认「第1面」，拍完自动切到「第2面」，翻面再拍。两张自动命名为「考号_第1面 / 考号_第2面」，下载时一眼能配对；考号填错可改缩略图下的名字。<br>
     <b>拍照后：</b>点底部缩略图下载原图到手机，再用阅卷系统上传（本助手不连阅卷系统、不上传任何数据）。
   </div>
 </div>
@@ -111,9 +126,12 @@
   const torchBtn=document.getElementById('torchBtn'), retryLight=document.getElementById('retryLight');
   const msg=document.getElementById('msg'), thumbs=document.getElementById('thumbs');
   const paperSel=document.getElementById('paper'), orientSel=document.getElementById('orient');
+  const sidInp=document.getElementById('sid');
+  const sideFrontBtn=document.getElementById('sideFront'), sideBackBtn=document.getElementById('sideBack');
   const items={pos:document.getElementById('s-pos'),size:document.getElementById('s-size'),
                light:document.getElementById('s-light'),focus:document.getElementById('s-focus')};
   let stream=null, track=null, timer=null, torchOn=false, photos=[];
+  let curSide=1; // 1=正面 2=反面，拍完自动翻面
   let latest={posOk:false,sizeOk:false,lightOk:false,focusOk:false,paperBox:null,reason:''};
 
   function setItem(k,level,text){
@@ -311,6 +329,12 @@
     overlay.classList.toggle('frame-bad',!posOk);
   }
 
+  function safeName(s){return (s||'').trim().replace(/[\\/:*?"<>|]/g,'_');}
+  function baseName(){
+    const sid=safeName(sidInp.value);
+    const tag=new Date().toISOString().slice(0,19).replace(/[:T]/g,'');
+    return (sid||('答题卡_'+tag))+'_第'+curSide+'面';
+  }
   function shoot(){
     if(shutter.disabled) return;
     const c=document.createElement('canvas');
@@ -318,15 +342,32 @@
     c.getContext('2d').drawImage(video,0,0);
     c.toBlob(blob=>{
       const url=URL.createObjectURL(blob);
+      const name=baseName();
       photos.unshift(url);
-      const img=document.createElement('img');img.src=url;img.title='点击下载';
+      const wrap=document.createElement('div');wrap.className='thumb';
+      const img=document.createElement('img');img.src=url;img.title='点击下载原图';
+      const label=document.createElement('label');
+      const rename=document.createElement('input');
+      rename.value=name;rename.title='可修改文件名（下载名）';
+      rename.onclick=e=>e.stopPropagation();
+      label.appendChild(rename);
       img.onclick=()=>{const a=document.createElement('a');a.href=url;
-        a.download='答题卡_'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'')+'.jpg';a.click();};
-      thumbs.prepend(img);
-      msg.textContent='已拍第 '+photos.length+' 张，点缩略图下载。可继续拍另一面。';
+        a.download=safeName(rename.value)+'.jpg';a.click();};
+      wrap.appendChild(img);wrap.appendChild(label);
+      thumbs.prepend(wrap);
+      const next=curSide===1?'第2面':'第1面';
+      msg.textContent='已拍「'+name+'」，点图下载。请翻面，拍【'+next+'】（已自动切换）。';
       msg.style.color='var(--ok)';
+      setSide(curSide===1?2:1);
     },'image/jpeg',0.92);
   }
+  function setSide(n){
+    curSide=n;
+    sideFrontBtn.classList.toggle('on',n===1);
+    sideBackBtn.classList.toggle('on',n===2);
+  }
+  sideFrontBtn.onclick=()=>setSide(1);
+  sideBackBtn.onclick=()=>setSide(2);
 
   startBtn.onclick=start;
   torchBtn.onclick=toggleTorch;
