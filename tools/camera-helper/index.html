@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>答题卡拍照助手</title>
+<meta name="theme-color" content="#0e1116">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="拍照助手">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+  :root{
+    --bg:#0e1116; --panel:#171c24; --line:#2a3140; --txt:#e9edf5; --muted:#9aa6bb;
+    --ok:#2ecc71; --warn:#ffb020; --bad:#ff4d4f; --pri:#3b82f6;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  .wrap{max-width:960px;margin:0 auto;padding:16px}
+  h1{font-size:19px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;line-height:1.6;margin-bottom:14px}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  select,button{font-family:inherit;font-size:14px;border-radius:10px;border:1px solid var(--line);
+    background:var(--panel);color:var(--txt);padding:9px 13px;cursor:pointer}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .view{position:relative;width:100%;background:#000;border-radius:14px;overflow:hidden;
+    box-shadow:0 0 0 2px var(--line)}
+  video,canvas{display:block;width:100%;height:auto}
+  #overlay{position:absolute;left:0;top:0;pointer-events:none}
+  .frame-bad{animation:flash .7s infinite}
+  @keyframes flash{0%,100%{opacity:1}50%{opacity:.25}}
+  .status{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
+  .item{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:10px 12px;
+    display:flex;align-items:center;gap:9px;font-size:14px}
+  .dot{width:12px;height:12px;border-radius:50%;background:var(--muted);flex:none}
+  .item.ok .dot{background:var(--ok)} .item.warn .dot{background:var(--warn)} .item.bad .dot{background:var(--bad)}
+  .item small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+  .msg{min-height:22px;margin:6px 0;font-size:14px;color:var(--warn)}
+  .shutter{width:100%;padding:15px;font-size:17px;font-weight:700;border:none;border-radius:14px;
+    background:var(--bad);color:#fff;transition:.2s}
+  .shutter.ready{background:var(--ok)}
+  .row{display:flex;gap:10px;margin-top:10px}
+  .row button{flex:1}
+  .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .thumbs img{width:88px;border-radius:8px;border:1px solid var(--line);cursor:pointer}
+  .tip{color:var(--muted);font-size:12px;line-height:1.7;margin-top:14px;
+    border-top:1px solid var(--line);padding-top:12px}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>答题卡拍照助手</h1>
+  <div class="sub">框对准、光线足、图像清、纸张不超界 —— 全部达标快门才变绿。专为一固定格式答题卡拍照设计。</div>
+
+  <div class="bar">
+    <label>纸张
+      <select id="paper">
+        <option value="A4">A4（英语 / 化学）</option>
+        <option value="A3" selected>A3 答题卡（数学 / 历史 / 道法）</option>
+      </select>
+    </label>
+    <label>方向
+      <select id="orient">
+        <option value="portrait" selected>竖拍</option>
+        <option value="landscape">横拍</option>
+      </select>
+    </label>
+    <button id="torchBtn" title="光线不足时打开手机闪光灯补光">🔦 补光灯</button>
+    <button id="startBtn">开启摄像头</button>
+    <button id="installBtn" class="hidden" title="添加到手机主屏幕，像 App 一样全屏使用">📲 安装到主屏</button>
+  </div>
+
+  <div class="view" id="view">
+    <video id="video" playsinline muted autoplay></video>
+    <canvas id="overlay"></canvas>
+  </div>
+
+  <div class="status">
+    <div class="item" id="s-pos"><span class="dot"></span><div>四角坐标<small>纸张对准取景框</small></div></div>
+    <div class="item" id="s-size"><span class="dot"></span><div>纸张大小<small>不超出、不太小</small></div></div>
+    <div class="item" id="s-light"><span class="dot"></span><div>光线明暗<small>太暗 / 过曝提示</small></div></div>
+    <div class="item" id="s-focus"><span class="dot"></span><div>聚焦清晰<small>画面抖动 / 失焦提示</small></div></div>
+  </div>
+
+  <div class="msg" id="msg">点击「开启摄像头」开始。首次使用请允许浏览器访问相机。</div>
+
+  <button class="shutter" id="shutter" disabled>⛔ 待达标后拍照</button>
+  <div class="row">
+    <button id="retryLight" class="hidden">光线/清晰度未达标，仍要拍照</button>
+  </div>
+
+  <div class="thumbs" id="thumbs"></div>
+
+  <div class="tip">
+    <b>拍照要点：</b>把答题卡平放在桌面（最好深色或纯色背景），四角对准屏幕上的取景框；手机尽量正对纸面、别倾斜；
+    光线不足点「补光灯」，手别抖。纸张超出画面、太小、没对准，取景框会<b style="color:var(--bad)">红色闪烁</b>且无法拍照。<br>
+    <b>安装：</b>手机浏览器打开本页面 → 菜单选「添加到主屏幕」，即可像 App 一样全屏使用、离线可开。需 HTTPS 打开一次完成安装。
+    <b>拍照后：</b>点底部缩略图下载原图到手机，再用阅卷系统上传（本助手不连阅卷系统、不上传任何数据）。
+  </div>
+</div>
+
+<script>
+(function(){
+  const video=document.getElementById('video'), overlay=document.getElementById('overlay');
+  const ctx=overlay.getContext('2d');
+  const startBtn=document.getElementById('startBtn'), shutter=document.getElementById('shutter');
+  const torchBtn=document.getElementById('torchBtn'), retryLight=document.getElementById('retryLight');
+  const msg=document.getElementById('msg'), thumbs=document.getElementById('thumbs');
+  const paperSel=document.getElementById('paper'), orientSel=document.getElementById('orient');
+  const items={pos:document.getElementById('s-pos'),size:document.getElementById('s-size'),
+               light:document.getElementById('s-light'),focus:document.getElementById('s-focus')};
+  let stream=null, track=null, timer=null, torchOn=false, photos=[];
+  let latest={posOk:false,sizeOk:false,lightOk:false,focusOk:false,paperBox:null,reason:''};
+
+  function setItem(k,level,text){
+    const el=items[k]; el.className='item '+level;
+    el.querySelector('small').textContent=text;
+  }
+
+  async function start(){
+    try{
+      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)
+        throw new Error('当前环境不支持摄像头调用（需 HTTPS 或 localhost）');
+      stream=await navigator.mediaDevices.getUserMedia({
+        video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false});
+      video.srcObject=stream; await video.play();
+      track=stream.getVideoTracks()[0];
+      try{
+        const cap=track.getCapabilities(), adv=[];
+        if(cap.exposureMode&&cap.exposureMode.includes('continuous')) adv.push({exposureMode:'continuous'});
+        if(cap.focusMode&&cap.focusMode.includes('continuous')) adv.push({focusMode:'continuous'});
+        if(cap.whiteBalanceMode&&cap.whiteBalanceMode.includes('continuous')) adv.push({whiteBalanceMode:'continuous'});
+        if(adv.length) await track.applyConstraints({advanced:adv});
+      }catch(e){}
+      torchBtn.classList.toggle('hidden', !(track.getCapabilities().torch));
+      startBtn.textContent='重新开启';
+      video.onloadedmetadata=function(){
+        overlay.width=video.videoWidth; overlay.height=video.videoHeight;
+        if(timer) clearInterval(timer);
+        timer=setInterval(tick,300);
+      };
+      if(video.videoWidth){overlay.width=video.videoWidth;overlay.height=video.videoHeight;
+        if(timer)clearInterval(timer);timer=setInterval(tick,300);}
+    }catch(e){
+      msg.textContent='无法开启摄像头：'+e.message;
+    }
+  }
+
+  async function toggleTorch(){
+    try{ torchOn=!torchOn; await track.applyConstraints({advanced:[{torch:torchOn}]});
+      torchBtn.textContent=torchOn?'🔦 关闭补光':'🔦 补光灯'; }
+    catch(e){ msg.textContent='此设备不支持补光灯'; torchOn=false; }
+  }
+
+  // 目标取景框（overlay 内在坐标，归一化），√2 比例
+  function targetBox(){
+    const W=overlay.width,H=overlay.height, portrait=orientSel.value==='portrait';
+    let w,h;
+    if(portrait){ h=H*0.86; w=h/Math.SQRT2; if(w>W*0.9){w=W*0.9;h=w*Math.SQRT2;} }
+    else{ w=W*0.86; h=w/Math.SQRT2; if(h>H*0.9){h=H*0.9;w=h*Math.SQRT2;} }
+    return {x:(W-w)/2,y:(H-h)/2,w:w,h:h};
+  }
+
+  // Otsu 阈值
+  function otsu(hist,total){
+    let sum=0; for(let i=0;i<256;i++)sum+=i*hist[i];
+    let sb=0,wb=0,wf=0,max=0,thr=0;
+    for(let t=0;t<256;t++){
+      wb+=hist[t]; if(!wb)continue; wf=total-wb; if(!wf)break;
+      sb+=t*hist[t]; const mb=sb/wb,mf=(sum-sb)/wf;
+      const between=wb*wf*(mb-mf)*(mb-mf);
+      if(between>max){max=between;thr=t;}
+    }
+    return thr;
+  }
+
+  // 采样分析：光线 + 清晰度 + 纸张 bbox
+  function analyze(){
+    const sw=128,sh=96;
+    const c=document.createElement('canvas'); c.width=sw;c.height=sh;
+    const g=c.getContext('2d'); g.drawImage(video,0,0,sw,sh);
+    const d=g.getImageData(0,0,sw,sh).data;
+    const gray=new Uint8Array(sw*sh), hist=new Uint32Array(256);
+    let over=0,under=0,sumL=0;
+    for(let i=0;i<gray.length;i++){
+      const v=(d[i*4]*0.299+d[i*4+1]*0.587+d[i*4+2]*0.114)|0;
+      gray[i]=v; hist[v]++; sumL+=v; if(v>245)over++; if(v<18)under++;
+    }
+    const mean=sumL/gray.length, overR=over/gray.length, underR=under/gray.length;
+    // 拉普拉斯方差（聚焦）
+    let ls=0,ls2=0,n=0;
+    for(let y=1;y<sh-1;y++)for(let x=1;x<sw-1;x++){
+      const i=y*sw+x;
+      const v=4*gray[i]-gray[i-1]-gray[i+1]-gray[i-sw]-gray[i+sw];
+      ls+=v; ls2+=v*v; n++;
+    }
+    const focus=ls2/n-(ls/n)*(ls/n);
+    // 纸张 bbox：Otsu 分割 + 行列投影
+    const thr=otsu(hist,gray.length);
+    let bright=0; for(let v=thr+1;v<256;v++)bright+=hist[v];
+    const paperBright=bright/gray.length<0.9; // 几乎全亮时取暗块当纸
+    const isPaper=v=> paperBright? v>thr : v<=thr;
+    const col=new Uint16Array(sw), row=new Uint16Array(sh);
+    for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+      if(isPaper(gray[y*sw+x])){col[x]++;row[y]++;}
+    }
+    const cth=Math.max(3,sh*0.14), rth=Math.max(3,sw*0.14);
+    function longest(arr,th){
+      let best=null,cur=null;
+      for(let i=0;i<arr.length;i++){
+        if(arr[i]>=th){ if(!cur)cur={a:i,b:i}; else cur.b=i; }
+        else { if(cur&&(!best||cur.b-cur.a>best.b-best.a))best=cur; cur=null; }
+      }
+      if(cur&&(!best||cur.b-cur.a>best.b-best.a))best=cur;
+      return best;
+    }
+    const cx=longest(col,cth), ry=longest(row,rth);
+    let box=null;
+    if(cx&&ry&&cx.b-cx.a>10&&ry.b-ry.a>10)
+      box={x:cx.a/sw,y:ry.a/sh,w:(cx.b-cx.a+1)/sw,h:(ry.b-ry.a+1)/sh};
+    return {mean,overR,underR,focus,box};
+  }
+
+  function tick(){
+    if(video.readyState<2) return;
+    const a=analyze(), tb=targetBox(), W=overlay.width,H=overlay.height;
+    // 光线
+    let lightOk=true,lightTxt='亮度合适';
+    if(a.mean<62){lightOk=false;lightTxt='太暗，点补光灯或换亮处';}
+    else if(a.mean>205||a.overR>0.12){lightOk=false;lightTxt='过曝，避开直射光';}
+    setItem('light',lightOk?'ok':'bad',lightTxt);
+    // 聚焦
+    let focusOk=true,focusTxt='画面清晰';
+    if(a.focus<45){focusOk=false;focusTxt='画面模糊，稳住手机';}
+    else if(a.focus<110){focusTxt='略模糊，可轻点屏幕对焦';}
+    setItem('focus',focusOk?(a.focus<110?'warn':'ok'):'bad',focusTxt);
+    // 纸张位置 / 大小
+    let posOk=false,sizeOk=false,reason='';
+    const b=a.box;
+    if(!b){
+      reason='没识别到纸张，请让纸填满取景框';
+      setItem('pos','bad',reason); setItem('size','bad','未识别');
+    }else{
+      // 超出画面：纸张 bbox 贴画面边
+      const touchEdge=b.x<0.015||b.y<0.015||(b.x+b.w)>0.985||(b.y+b.h)>0.985;
+      const tArea=tb.w*tb.h/(W*H), bArea=b.w*b.h;
+      const ratio=bArea/tArea;
+      const cxB=b.x+b.w/2, cyB=b.y+b.h/2, cxT=(tb.x+tb.w/2)/W, cyT=(tb.y+tb.h/2)/H;
+      const off=Math.hypot(cxB-cxT,cyB-cyT);
+      // 宽高比接近 √2
+      const ar=b.w/b.h, want=orientSel.value==='portrait'?1/Math.SQRT2:Math.SQRT2;
+      const arOk=Math.abs(ar-want)/want<0.16;
+      sizeOk=!touchEdge && ratio>0.55 && ratio<1.75;
+      posOk=sizeOk && arOk && off<0.10;
+      if(touchEdge) reason='纸张超出画面，四角要拍全';
+      else if(ratio<=0.55) reason='纸张太小，手机靠近一点';
+      else if(ratio>=1.75) reason='纸张太大，手机拿远一点';
+      else if(!arOk) reason='纸张方向不对/'+(paperSel.value)+'选错，请对齐框';
+      else if(off>=0.10) reason='纸张没居中，移到框内';
+      else reason='四角已对准';
+      setItem('size',sizeOk?'ok':'bad',sizeOk?('纸张占画面 '+Math.round(ratio*100)+'%'):reason);
+      setItem('pos',posOk?'ok':'bad',posOk?'四角坐标正确':reason);
+    }
+    latest={posOk,sizeOk,lightOk,focusOk,box:b,reason};
+    draw(tb,b,posOk,lightOk&&focusOk);
+    const hardOk=posOk&&sizeOk;
+    const allOk=hardOk&&lightOk&&focusOk;
+    shutter.disabled=!hardOk;
+    shutter.classList.toggle('ready',hardOk);
+    shutter.textContent=allOk?'✅ 拍照':'⛔ '+reason;
+    retryLight.classList.toggle('hidden',!(hardOk&&!allOk));
+    if(!hardOk){msg.textContent=reason;msg.style.color='var(--bad)';}
+    else if(!allOk){msg.textContent=(!lightOk?'光线不足 / ': '')+(!focusOk?'画面不稳':'')+'——可点下方仍要拍照';msg.style.color='var(--warn)';}
+    else{msg.textContent='全部达标，可以拍照';msg.style.color='var(--ok)';}
+  }
+
+  function draw(tb,b,posOk,softOk){
+    const W=overlay.width,H=overlay.height;
+    ctx.clearRect(0,0,W,H);
+    const stroke=posOk?'#2ecc71':'#ff4d4f';
+    ctx.save();
+    ctx.strokeStyle=stroke; ctx.lineWidth=Math.max(3,W*0.004);
+    ctx.setLineDash(posOk?[]:[14,10]);
+    ctx.strokeRect(tb.x,tb.y,tb.w,tb.h);
+    ctx.setLineDash([]);
+    // 四角准星
+    const L=Math.min(tb.w,tb.h)*0.10, corners=[
+      [tb.x,tb.y,1,1],[tb.x+tb.w,tb.y,-1,1],
+      [tb.x,tb.y+tb.h,1,-1],[tb.x+tb.w,tb.y+tb.h,-1,-1]];
+    ctx.lineWidth=Math.max(4,W*0.006);
+    corners.forEach(p=>{
+      const [x,y,sx,sy]=p;
+      ctx.beginPath();ctx.moveTo(x,y+sy*L);ctx.lineTo(x,y);ctx.lineTo(x+sx*L,y);ctx.stroke();
+    });
+    // 检测到的纸张框（淡黄）
+    if(b){
+      ctx.strokeStyle='rgba(255,176,32,.85)';ctx.lineWidth=Math.max(2,W*0.0025);
+      ctx.strokeRect(b.x*W,b.y*H,b.w*W,b.h*H);
+    }
+    ctx.restore();
+    overlay.classList.toggle('frame-bad',!posOk);
+  }
+
+  function shoot(){
+    if(shutter.disabled) return;
+    const c=document.createElement('canvas');
+    c.width=video.videoWidth;c.height=video.videoHeight;
+    c.getContext('2d').drawImage(video,0,0);
+    c.toBlob(blob=>{
+      const url=URL.createObjectURL(blob);
+      photos.unshift(url);
+      const img=document.createElement('img');img.src=url;img.title='点击下载';
+      img.onclick=()=>{const a=document.createElement('a');a.href=url;
+        a.download='答题卡_'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'')+'.jpg';a.click();};
+      thumbs.prepend(img);
+      msg.textContent='已拍第 '+photos.length+' 张，点缩略图下载。可继续拍另一面。';
+      msg.style.color='var(--ok)';
+    },'image/jpeg',0.92);
+  }
+
+  startBtn.onclick=start;
+  torchBtn.onclick=toggleTorch;
+  shutter.onclick=shoot;
+  retryLight.onclick=shoot;
+
+  // PWA：捕获安装提示，显示「安装到主屏」按钮
+  const installBtn=document.getElementById('installBtn');
+  let deferredPrompt=null;
+  window.addEventListener('beforeinstallprompt',e=>{
+    e.preventDefault(); deferredPrompt=e; installBtn.classList.remove('hidden');
+  });
+  installBtn.onclick=async()=>{
+    if(!deferredPrompt){ msg.textContent='请用浏览器菜单里的「添加到主屏幕」安装'; msg.style.color='var(--warn)'; return; }
+    deferredPrompt.prompt();
+    const r=await deferredPrompt.userChoice;
+    if(r&&r.outcome==='accepted'){ installBtn.classList.add('hidden'); msg.textContent='已安装，回主屏幕打开即可'; msg.style.color='var(--ok)'; }
+    deferredPrompt=null;
+  };
+  window.addEventListener('appinstalled',()=>installBtn.classList.add('hidden'));
+})();
+
+// Service Worker：离线可开
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
