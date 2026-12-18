@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="拍照助手">
-<link rel="manifest" href="./manifest.webmanifest?v=6">
-<link rel="icon" href="./icon-192.png?v=6">
-<link rel="apple-touch-icon" href="./icon-192.png?v=6">
+<link rel="manifest" href="./manifest.webmanifest?v=7">
+<link rel="icon" href="./icon-192.png?v=7">
+<link rel="apple-touch-icon" href="./icon-192.png?v=7">
 <style>
   :root{
     --bg:#0e1116; --panel:#171c24; --line:#2a3140; --txt:#e9edf5; --muted:#9aa6bb;
@@ -56,12 +56,23 @@
   .tip{color:var(--muted);font-size:12px;line-height:1.7;margin-top:14px;
     border-top:1px solid var(--line);padding-top:12px}
   .hidden{display:none}
+  /* 大图预览 + 存相册 */
+  .pv{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:50;display:none;
+      align-items:center;justify-content:center;flex-direction:column;padding:16px;gap:14px}
+  .pv.on{display:flex}
+  .pv img{max-width:100%;max-height:72vh;object-fit:contain;border-radius:10px;background:#000}
+  .pv .pv-name{color:#fff;font-size:13px;word-break:break-all;text-align:center}
+  .pv .pv-bar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .pv button{font-size:15px;padding:11px 18px}
+  .pv .pv-save{background:var(--ok);border-color:var(--ok);color:#06210f;font-weight:700}
+  .pv .pv-close{position:absolute;top:14px;right:16px;font-size:22px;padding:4px 12px}
+  .pv .pv-tip{color:var(--muted);font-size:12px;text-align:center;max-width:560px;line-height:1.6}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>答题卡拍照助手</h1>
-  <div class="sub">纸张放框内，对齐后点「拍照」按钮；拍完不逐张下载，最后点「下载全部」一次拿到 ZIP 压缩包。略斜/褶皱/光线只提示不拦截，阅卷系统会自动校正。</div>
+  <div class="sub">纸张放框内，对齐后点「拍照」。拍完点缩略图可看大图检查质量，满意就点「存到相册」直接存进手机相册；要传阅卷系统再点「下载全部」拿 ZIP。略斜/褶皱/光线只提示不拦截，阅卷系统会自动校正。</div>
 
   <div class="bar">
     <label>纸张
@@ -114,12 +125,25 @@
 
   <div class="thumbs" id="thumbs"></div>
 
+  <!-- 大图预览：点缩略图弹出，检查质量 / 存相册 / 下载 / 删除 -->
+  <div class="pv" id="pv">
+    <button class="pv-close" id="pvClose" title="关闭">✕</button>
+    <img id="pvImg" alt="大图预览">
+    <div class="pv-name" id="pvName"></div>
+    <div class="pv-bar">
+      <button class="pv-save" id="pvSave">💾 存到相册</button>
+      <button id="pvDl">⬇️ 下载这张</button>
+      <button id="pvDel" style="color:var(--bad)">🗑 删除重拍</button>
+    </div>
+    <div class="pv-tip" id="pvTip">「存到相册」会调起系统分享，在面板里选「保存到相册 / 图库」即可。若您的浏览器不支持（如微信内置浏览器），会退回下载，请改用系统浏览器打开本页再存。</div>
+  </div>
+
   <div class="tip">
     <b>拍照要点：</b>把答题卡平放在桌面（最好深色或纯色背景），四角对准屏幕上的取景框；手机尽量正对纸面、别倾斜；
     光线不足点「补光灯」，手别抖。纸张超出画面、太小、没对准，取景框会<b style="color:var(--bad)">红色闪烁</b>且无法拍照。<br>
     <b>安装：</b>手机浏览器打开本页面 → 菜单选「添加到主屏幕」，即可像 App 一样全屏使用、离线可开。需 HTTPS 打开一次完成安装。
     <b>按考号连拍：</b>考号=考场段+座位（末两位），如七年级1考场01座填 7101。默认「第1面」，拍完切「第2面」考号不变；翻面拍完第2面座位自动 +1（7102），坐满「每场人数」（7130）自动跳下一考场（7201），切回第1面。两张命名「考号_第1面 / 第2面」，下载时一眼配对；填错可改缩略图下的名字。<br>
-    <b>拍照后：</b>照片先存在本页（不上传任何数据），全部拍完点「下载全部」得到一个 ZIP，解压后传到阅卷系统。点单张缩略图可单独重下；「清空重拍」会丢弃当前这批。
+    <b>拍照后：</b>照片先存在本页（不上传任何数据）。点缩略图看大图、检查有没有拍错：满意就点「存到相册」，手机会弹出系统分享面板，选「保存到相册 / 图库」即可；不满意点「删除重拍」。要传阅卷系统时点「下载全部」得 ZIP，解压后上传。微信里打开不支持存相册，请用系统浏览器（Chrome / Edge）打开本页。
   </div>
 </div>
 
@@ -373,16 +397,14 @@
       const rec={url, blob, name};
       photos.unshift(rec);
       const wrap=document.createElement('div');wrap.className='thumb';
-      const img=document.createElement('img');img.src=url;img.title='点击单独下载这张';
+      const img=document.createElement('img');img.src=url;img.title='点击看大图、检查质量、存相册';
       const label=document.createElement('label');
       const rename=document.createElement('input');
-      rename.value=name;rename.title='可修改文件名（下载/ZIP 内名）';
+      rename.value=name;rename.title='可修改文件名（下载/ZIP/相册内名）';
       rename.onclick=e=>e.stopPropagation();
       rename.onchange=()=>{rec.name=safeName(rename.value)||name;};
       label.appendChild(rename);
-      const one=()=>{const a=document.createElement('a');a.href=url;
-        a.download=safeName(rename.value)+'.jpg';document.body.appendChild(a);a.click();a.remove();};
-      img.onclick=one;
+      img.onclick=()=>openPreview(rec);
       wrap.appendChild(img);wrap.appendChild(label);
       thumbs.prepend(wrap);
       refreshZipBtn();
@@ -402,6 +424,49 @@
       msg.style.color='var(--ok)';
     },'image/jpeg',0.92);
   }
+  // ---- 大图预览 / 存相册 / 单张下载 / 删除 ----
+  const pv=document.getElementById('pv'),pvImg=document.getElementById('pvImg'),
+        pvName=document.getElementById('pvName'),pvTip=document.getElementById('pvTip');
+  let pvRec=null;
+  function openPreview(rec){
+    pvRec=rec; pvImg.src=rec.url; pvName.textContent=rec.name+'.jpg'; pv.classList.add('on');
+  }
+  function closePreview(){ pv.classList.remove('on'); pvImg.src=''; pvRec=null; }
+  function dlOne(rec){
+    const a=document.createElement('a');a.href=rec.url;
+    a.download=safeName(rec.name)+'.jpg';document.body.appendChild(a);a.click();a.remove();
+  }
+  // 存相册：优先用系统分享（安卓/iOS 都能一步存相册），不支持则退回下载
+  async function saveAlbum(rec){
+    if(!rec) return;
+    const file=new File([rec.blob],safeName(rec.name)+'.jpg',{type:'image/jpeg'});
+    const can=navigator.canShare&&navigator.share&&navigator.canShare({files:[file]});
+    if(can){
+      try{
+        await navigator.share({files:[file],title:safeName(rec.name)});
+        msg.textContent='已调起系统分享，请在面板里选「保存到相册 / 图库」';msg.style.color='var(--ok)';
+        return;
+      }catch(err){
+        if(err&&err.name==='AbortError') return; // 用户主动取消
+        // 分享失败→退回下载
+      }
+    }
+    dlOne(rec);
+    pvTip.textContent='当前浏览器不支持直接存相册，已改为下载到「Download / 下载」文件夹。建议用系统浏览器（Chrome / Edge）打开本页，即可一步存相册。';
+    pvTip.style.color='var(--warn)';
+  }
+  document.getElementById('pvClose').onclick=closePreview;
+  pv.addEventListener('click',e=>{if(e.target===pv) closePreview();});
+  document.getElementById('pvSave').onclick=()=>saveAlbum(pvRec);
+  document.getElementById('pvDl').onclick=()=>{if(pvRec) dlOne(pvRec);};
+  document.getElementById('pvDel').onclick=()=>{
+    if(!pvRec||!confirm('删除「'+pvRec.name+'」并重拍？不可恢复。')) return;
+    const i=photos.indexOf(pvRec); if(i>=0) photos.splice(i,1);
+    URL.revokeObjectURL(pvRec.url); closePreview(); refreshZipBtn();
+    clearBtn.classList.toggle('hidden',!photos.length);
+    msg.textContent='已删除，可以重拍这张';msg.style.color='var(--ok)';
+  };
+
   function refreshZipBtn(){
     const n=photos.length;
     zipBtn.disabled=!n;
@@ -459,7 +524,7 @@
       a.download='答题卡_'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'_'+files.length+'张.zip';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(()=>URL.revokeObjectURL(url),60000);
-      msg.textContent='已打包 '+files.length+' 张为 ZIP，请在「下载」文件夹查看'; msg.style.color='var(--ok)';
+      msg.textContent='已打包 '+files.length+' 张为 ZIP。这是给阅卷系统批量上传用的；若只是要在手机看照片，请点缩略图用「存到相册」。'; msg.style.color='var(--ok)';
     }catch(e){ msg.textContent='打包失败：'+(e.message||e); msg.style.color='var(--bad)'; }
     zipBtn.textContent=old; zipBtn.disabled=false;
   }
@@ -494,7 +559,7 @@
 
 // Service Worker：离线可开
 if('serviceWorker' in navigator){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=6').catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=7').catch(()=>{}));
 }
 </script>
 </body>
