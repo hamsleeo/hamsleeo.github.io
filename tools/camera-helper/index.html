@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="拍照助手">
-<link rel="manifest" href="./manifest.webmanifest?v=7">
-<link rel="icon" href="./icon-192.png?v=7">
-<link rel="apple-touch-icon" href="./icon-192.png?v=7">
+<link rel="manifest" href="./manifest.webmanifest?v=8">
+<link rel="icon" href="./icon-192.png?v=8">
+<link rel="apple-touch-icon" href="./icon-192.png?v=8">
 <style>
   :root{
     --bg:#0e1116; --panel:#171c24; --line:#2a3140; --txt:#e9edf5; --muted:#9aa6bb;
@@ -53,6 +53,8 @@
   .thumb label{display:block;font-size:11px;color:var(--muted);margin-top:3px;overflow:hidden;
     text-overflow:ellipsis;white-space:nowrap}
   .thumb label input{width:100%;font-size:11px;padding:3px 4px;margin-top:3px;text-align:center}
+  .thumb .rot{margin-top:3px;width:100%;font-size:11px;padding:3px 0;border:1px solid var(--line);
+    border-radius:6px;background:var(--panel);color:var(--pri);cursor:pointer}
   .tip{color:var(--muted);font-size:12px;line-height:1.7;margin-top:14px;
     border-top:1px solid var(--line);padding-top:12px}
   .hidden{display:none}
@@ -72,7 +74,7 @@
 <body>
 <div class="wrap">
   <h1>答题卡拍照助手</h1>
-  <div class="sub">纸张放框内，对齐后点「拍照」。拍完点缩略图可看大图检查质量，满意就点「存到相册」直接存进手机相册；要传阅卷系统再点「下载全部」拿 ZIP。略斜/褶皱/光线只提示不拦截，阅卷系统会自动校正。</div>
+  <div class="sub">把整张 A3 卡铺满取景框、文字朝正向放（别倒置/横躺），四角对框后点「拍照」。拍歪了点缩略图下「⟳ 旋转90°」转正。拍完点缩略图看大图检查，满意点「存到相册」；要传阅卷系统点「下载全部」拿 ZIP。光线只提示不拦截；但方向/是否铺满无法自动补救，拍前务必看清。</div>
 
   <div class="bar">
     <label>纸张
@@ -139,8 +141,8 @@
   </div>
 
   <div class="tip">
-    <b>拍照要点：</b>把答题卡平放在桌面（最好深色或纯色背景），四角对准屏幕上的取景框；手机尽量正对纸面、别倾斜；
-    光线不足点「补光灯」，手别抖。纸张超出画面、太小、没对准，取景框会<b style="color:var(--bad)">红色闪烁</b>且无法拍照。<br>
+    <b>拍照要点（关系到能否识别）：</b>①整张 A3 卡<b style="color:var(--bad)">铺满</b>取景框、四边尽量贴框，别只拍中间一块；②<b style="color:var(--bad)">文字朝正向</b>（题号在左上、字能正着读），别倒置或横躺；③桌面上别放别的纸，尽量用纯色/浅色桌面、少拍深色背景。
+    这三样系统<b>无法自动补救</b>——取景框只提示四角位置和大小，不管方向和背景。拍反了用缩略图的「⟳ 旋转90°」转正。光线不足点「补光灯」；纸张超出/太小/没对准，取景框会<b style="color:var(--bad)">红色闪烁</b>拦下。<br>
     <b>安装：</b>手机浏览器打开本页面 → 菜单选「添加到主屏幕」，即可像 App 一样全屏使用、离线可开。需 HTTPS 打开一次完成安装。
     <b>按考号连拍：</b>考号=考场段+座位（末两位），如七年级1考场01座填 7101。默认「第1面」，拍完切「第2面」考号不变；翻面拍完第2面座位自动 +1（7102），坐满「每场人数」（7130）自动跳下一考场（7201），切回第1面。两张命名「考号_第1面 / 第2面」，下载时一眼配对；填错可改缩略图下的名字。<br>
     <b>拍照后：</b>照片先存在本页（不上传任何数据）。点缩略图看大图、检查有没有拍错：满意就点「存到相册」，手机会弹出系统分享面板，选「保存到相册 / 图库」即可；不满意点「删除重拍」。要传阅卷系统时点「下载全部」得 ZIP，解压后上传。微信里打开不支持存相册，请用系统浏览器（Chrome / Edge）打开本页。
@@ -379,8 +381,28 @@
   }
   function baseName(){
     const sid=safeName(sidInp.value);
-    const tag=new Date().toISOString().slice(0,19).replace(/[:T]/g,'');
+    // 阅卷端会把文件名里"连续>=4位数字"当考号；没填考号时默认名不能带时间戳，
+    // 否则年份 2026 被误认成考号。用不含连续数字的短序号代替。
+    const tag='No'+(photos.length+1);
     return (sid||('答题卡_'+tag))+'_第'+curSide+'面';
+  }
+  function rotateRec(rec,imgEl){
+    const tmp=new Image();
+    tmp.onload=()=>{
+      const c=document.createElement('canvas');
+      c.width=tmp.height;c.height=tmp.width;
+      const cx=c.getContext('2d');
+      cx.translate(c.width/2,c.height/2);cx.rotate(Math.PI/2);
+      cx.drawImage(tmp,-tmp.width/2,-tmp.height/2);
+      c.toBlob(b=>{
+        if(!b) return;
+        URL.revokeObjectURL(rec.url);
+        rec.blob=b;rec.url=URL.createObjectURL(b);
+        imgEl.src=rec.url;
+        msg.textContent='已旋转90°，确认文字正向后再下载/存相册';msg.style.color='var(--ok)';
+      },'image/jpeg',0.92);
+    };
+    tmp.src=rec.url;
   }
   function shoot(force){
     if(shutter.disabled&&!force) return;
@@ -405,7 +427,10 @@
       rename.onchange=()=>{rec.name=safeName(rename.value)||name;};
       label.appendChild(rename);
       img.onclick=()=>openPreview(rec);
-      wrap.appendChild(img);wrap.appendChild(label);
+      // 旋转90°：拍照时纸可能倒置/横躺，这里手动转正，避免整卷涂卡区错位
+      const rotBtn=document.createElement('button');rotBtn.className='rot';rotBtn.textContent='⟳ 旋转90°';
+      rotBtn.onclick=e=>{e.stopPropagation();rotateRec(rec,img);};
+      wrap.appendChild(img);wrap.appendChild(label);wrap.appendChild(rotBtn);
       thumbs.prepend(wrap);
       refreshZipBtn();
       let tip;
@@ -559,7 +584,7 @@
 
 // Service Worker：离线可开
 if('serviceWorker' in navigator){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=7').catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=8').catch(()=>{}));
 }
 </script>
 </body>
