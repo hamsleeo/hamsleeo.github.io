@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="拍照助手">
-<link rel="manifest" href="./manifest.webmanifest?v=4">
-<link rel="icon" href="./icon-192.png?v=4">
-<link rel="apple-touch-icon" href="./icon-192.png?v=4">
+<link rel="manifest" href="./manifest.webmanifest?v=5">
+<link rel="icon" href="./icon-192.png?v=5">
+<link rel="apple-touch-icon" href="./icon-192.png?v=5">
 <style>
   :root{
     --bg:#0e1116; --panel:#171c24; --line:#2a3140; --txt:#e9edf5; --muted:#9aa6bb;
@@ -61,7 +61,7 @@
 <body>
 <div class="wrap">
   <h1>答题卡拍照助手</h1>
-  <div class="sub">纸张放框内即可，默认「对齐自动拍」——达标约0.6秒自动拍照并下载到手机，不用点快门；也可关掉开关手动拍。略斜/褶皱/光线只提示不拦截，阅卷系统会自动校正。</div>
+  <div class="sub">纸张放框内即可，默认「对齐自动拍」——达标约0.6秒自动拍照，不用点快门；拍完不逐张下载，最后点「下载全部」一次拿到 ZIP 压缩包。也可关掉开关手动拍。略斜/褶皱/光线只提示不拦截，阅卷系统会自动校正。</div>
 
   <div class="bar">
     <label>纸张
@@ -108,6 +108,10 @@
   <div class="row">
     <button id="retryLight" class="hidden">未达标仍要拍照（含纸张超边）</button>
   </div>
+  <button id="zipBtn" disabled style="margin-top:10px;background:#2b6cb0;color:#fff">📦 下载全部（0 张）</button>
+  <div class="row">
+    <button id="clearBtn" class="hidden" style="margin-top:8px">清空重拍</button>
+  </div>
 
   <div class="thumbs" id="thumbs"></div>
 
@@ -116,7 +120,7 @@
     光线不足点「补光灯」，手别抖。纸张超出画面、太小、没对准，取景框会<b style="color:var(--bad)">红色闪烁</b>且无法拍照。<br>
     <b>安装：</b>手机浏览器打开本页面 → 菜单选「添加到主屏幕」，即可像 App 一样全屏使用、离线可开。需 HTTPS 打开一次完成安装。
     <b>按考号连拍：</b>考号=考场段+座位（末两位），如七年级1考场01座填 7101。默认「第1面」，拍完切「第2面」考号不变；翻面拍完第2面座位自动 +1（7102），坐满「每场人数」（7130）自动跳下一考场（7201），切回第1面。两张命名「考号_第1面 / 第2面」，下载时一眼配对；填错可改缩略图下的名字。<br>
-    <b>拍照后：</b>拍完自动下载原图到手机「下载」文件夹，再用阅卷系统上传（本助手不连阅卷系统、不上传任何数据）。漏下可点缩略图重下。
+    <b>拍照后：</b>照片先存在本页（不上传任何数据），全部拍完点「下载全部」得到一个 ZIP，解压后传到阅卷系统。点单张缩略图可单独重下；「清空重拍」会丢弃当前这批。
   </div>
 </div>
 
@@ -129,6 +133,7 @@
   const msg=document.getElementById('msg'), thumbs=document.getElementById('thumbs');
   const paperSel=document.getElementById('paper'), orientSel=document.getElementById('orient');
   const sidInp=document.getElementById('sid'), autoChk=document.getElementById('autoShoot');
+  const zipBtn=document.getElementById('zipBtn'), clearBtn=document.getElementById('clearBtn');
   const sideFrontBtn=document.getElementById('sideFront'), sideBackBtn=document.getElementById('sideBack');
   const items={pos:document.getElementById('s-pos'),size:document.getElementById('s-size'),
                light:document.getElementById('s-light'),focus:document.getElementById('s-focus')};
@@ -371,37 +376,48 @@
     c.getContext('2d').drawImage(video,0,0);
     c.toBlob(blob=>{
       const url=URL.createObjectURL(blob);
-      const name=baseName();
-      photos.unshift(url);
+      let name=baseName();
+      // 同名保护：同一批里重名则加序号，避免 ZIP 内覆盖
+      if(photos.some(p=>p.name===name)){
+        let i=2; while(photos.some(p=>p.name===name+'('+i+')')) i++; name=name+'('+i+')';
+      }
+      const rec={url, blob, name};
+      photos.unshift(rec);
       const wrap=document.createElement('div');wrap.className='thumb';
-      const img=document.createElement('img');img.src=url;img.title='点击下载原图';
+      const img=document.createElement('img');img.src=url;img.title='点击单独下载这张';
       const label=document.createElement('label');
       const rename=document.createElement('input');
-      rename.value=name;rename.title='可修改文件名（下载名）';
+      rename.value=name;rename.title='可修改文件名（下载/ZIP 内名）';
       rename.onclick=e=>e.stopPropagation();
+      rename.onchange=()=>{rec.name=safeName(rename.value)||name;};
       label.appendChild(rename);
-      const download=nm=>{const a=document.createElement('a');a.href=url;
-        a.download=safeName(nm)+'.jpg';document.body.appendChild(a);a.click();a.remove();};
-      img.onclick=()=>download(rename.value);
+      const one=()=>{const a=document.createElement('a');a.href=url;
+        a.download=safeName(rename.value)+'.jpg';document.body.appendChild(a);a.click();a.remove();};
+      img.onclick=one;
       wrap.appendChild(img);wrap.appendChild(label);
       thumbs.prepend(wrap);
-      // 拍完自动下载（浏览器会弹一次下载确认，这是网页安全限制，无法静默写相册）
-      download(name);
+      refreshZipBtn();
       let tip;
       if(curSide===1){
-        tip='已拍「'+name+'」并自动下载。请翻面拍【第2面】（号码不变，已自动切换）。';
+        tip='已拍「'+name+'」，请翻面拍【第2面】（号码不变，已自动切换）。';
         setSide(2);
       }else{
         // 第2面拍完 → 只给座位末段 +1，考场号/前导零不变，切回第1面
         const raw=sidInp.value.trim();
         const nxt=nextSeat(raw);
         if(nxt!==null) sidInp.value=nxt;
-        tip='已拍「'+name+'」并自动下载，该生两面齐。座位号已自动'+(nxt!==null?'变为 '+nxt:'不变（无数字）')+'，请拍下一位【第1面】。';
+        tip='已拍「'+name+'」，该生两面齐。座位号已自动'+(nxt!==null?'变为 '+nxt:'不变（无数字）')+'，请拍下一位【第1面】。';
         setSide(1);
       }
       msg.textContent=tip;
       msg.style.color='var(--ok)';
     },'image/jpeg',0.92);
+  }
+  function refreshZipBtn(){
+    const n=photos.length;
+    zipBtn.disabled=!n;
+    zipBtn.textContent='📦 下载全部（'+n+' 张）';
+    clearBtn.classList.toggle('hidden',!n);
   }
   function setSide(n){
     curSide=n;
@@ -410,6 +426,61 @@
   }
   sideFrontBtn.onclick=()=>setSide(1);
   sideBackBtn.onclick=()=>setSide(2);
+
+  // ---- 极简 ZIP 打包（STORE 无压缩，无外部依赖，离线可用）----
+  const crcTable=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;
+    for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); t[i]=c>>>0;} return t;})();
+  function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=crcTable[(c^u8[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+  function strBytes(s){return new TextEncoder().encode(s);}
+  function buildZip(files){ // files:[{name, data:Uint8Array}]
+    const enc=files.map(f=>strBytes(f.name));
+    let size=0; files.forEach((f,i)=>{size+=30+enc[i].length+f.data.length+46+enc[i].length;}); size+=22;
+    const out=new Uint8Array(size), dv=new DataView(out.buffer); let p=0, central=[];
+    files.forEach((f,i)=>{
+      const nm=enc[i], crc=crc32(f.data), off=p;
+      dv.setUint32(p,0x04034b50,true); dv.setUint16(p+4,20,true); dv.setUint16(p+6,0x0800,true);
+      dv.setUint32(p+14,crc,true); dv.setUint32(p+18,f.data.length,true); dv.setUint32(p+22,f.data.length,true);
+      dv.setUint16(p+26,nm.length,true); p+=30; out.set(nm,p); p+=nm.length; out.set(f.data,p); p+=f.data.length;
+      central.push({off,crc,nm,len:f.data.length});
+    });
+    const cdStart=p;
+    central.forEach(c=>{
+      dv.setUint32(p,0x02014b50,true); dv.setUint16(p+4,20,true); dv.setUint16(p+6,20,true);
+      dv.setUint16(p+8,0x0800,true); dv.setUint32(p+16,c.crc,true);
+      dv.setUint32(p+20,c.len,true); dv.setUint32(p+24,c.len,true);
+      dv.setUint16(p+28,c.nm.length,true); dv.setUint32(p+42,c.off,true);
+      p+=46; out.set(c.nm,p); p+=c.nm.length;
+    });
+    dv.setUint32(p,0x06054b50,true); dv.setUint16(p+8,files.length,true); dv.setUint16(p+10,files.length,true);
+    dv.setUint32(p+12,p-cdStart,true); dv.setUint32(p+16,cdStart,true);
+    return new Blob([out],{type:'application/zip'});
+  }
+  async function downloadZip(){
+    if(!photos.length) return;
+    zipBtn.disabled=true; const old=zipBtn.textContent; zipBtn.textContent='打包中…';
+    try{
+      const files=[];
+      for(const rec of photos.slice().reverse()){
+        const buf=await rec.blob.arrayBuffer();
+        files.push({name:safeName(rec.name)+'.jpg', data:new Uint8Array(buf)});
+      }
+      const zblob=buildZip(files);
+      const url=URL.createObjectURL(zblob);
+      const a=document.createElement('a'); a.href=url;
+      a.download='答题卡_'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'_'+files.length+'张.zip';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),60000);
+      msg.textContent='已打包 '+files.length+' 张为 ZIP，请在「下载」文件夹查看'; msg.style.color='var(--ok)';
+    }catch(e){ msg.textContent='打包失败：'+(e.message||e); msg.style.color='var(--bad)'; }
+    zipBtn.textContent=old; zipBtn.disabled=false;
+  }
+  zipBtn.onclick=downloadZip;
+  clearBtn.onclick=()=>{
+    if(!confirm('确定清空当前 '+photos.length+' 张照片？此操作不可恢复。')) return;
+    photos.forEach(p=>URL.revokeObjectURL(p.url)); photos=[]; thumbs.innerHTML='';
+    sidInp.value=''; setSide(1); refreshZipBtn();
+    msg.textContent='已清空，可以重新拍'; msg.style.color='var(--ok)';
+  };
 
   startBtn.onclick=start;
   torchBtn.onclick=toggleTorch;
@@ -434,7 +505,7 @@
 
 // Service Worker：离线可开
 if('serviceWorker' in navigator){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=4').catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=5').catch(()=>{}));
 }
 </script>
 </body>
