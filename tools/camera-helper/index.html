@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="拍照助手">
-<link rel="manifest" href="./manifest.webmanifest?v=3">
-<link rel="icon" href="./icon-192.png?v=3">
-<link rel="apple-touch-icon" href="./icon-192.png?v=3">
+<link rel="manifest" href="./manifest.webmanifest?v=4">
+<link rel="icon" href="./icon-192.png?v=4">
+<link rel="apple-touch-icon" href="./icon-192.png?v=4">
 <style>
   :root{
     --bg:#0e1116; --panel:#171c24; --line:#2a3140; --txt:#e9edf5; --muted:#9aa6bb;
@@ -61,7 +61,7 @@
 <body>
 <div class="wrap">
   <h1>答题卡拍照助手</h1>
-  <div class="sub">纸张放框内、别超边即可拍。略斜、褶皱、光线问题只提示不拦截 —— 阅卷系统会自动校正。专为一固定格式答题卡拍照设计。</div>
+  <div class="sub">纸张放框内即可，默认「对齐自动拍」——达标约0.6秒自动拍照并下载到手机，不用点快门；也可关掉开关手动拍。略斜/褶皱/光线只提示不拦截，阅卷系统会自动校正。</div>
 
   <div class="bar">
     <label>纸张
@@ -79,6 +79,7 @@
     <button id="sideFront" class="side-btn on" title="当前拍正面">第1面</button>
     <button id="sideBack" class="side-btn" title="当前拍反面">第2面</button>
     <button id="torchBtn" title="光线不足时打开手机闪光灯补光">🔦 补光灯</button>
+    <label title="勾选后，纸张对齐达标约0.6秒即自动拍照并下载；每张纸只拍一次，拿开再放上才拍下一张"><input type="checkbox" id="autoShoot" checked style="vertical-align:middle"> 对齐自动拍</label>
     <button id="startBtn">开启摄像头</button>
     <button id="installBtn" class="hidden" title="添加到手机主屏幕，像 App 一样全屏使用">📲 安装到主屏</button>
   </div>
@@ -105,7 +106,7 @@
 
   <button class="shutter" id="shutter" disabled>⛔ 待达标后拍照</button>
   <div class="row">
-    <button id="retryLight" class="hidden">光线/清晰度未达标，仍要拍照</button>
+    <button id="retryLight" class="hidden">未达标仍要拍照（含纸张超边）</button>
   </div>
 
   <div class="thumbs" id="thumbs"></div>
@@ -115,7 +116,7 @@
     光线不足点「补光灯」，手别抖。纸张超出画面、太小、没对准，取景框会<b style="color:var(--bad)">红色闪烁</b>且无法拍照。<br>
     <b>安装：</b>手机浏览器打开本页面 → 菜单选「添加到主屏幕」，即可像 App 一样全屏使用、离线可开。需 HTTPS 打开一次完成安装。
     <b>按考号连拍：</b>考号=考场段+座位（末两位），如七年级1考场01座填 7101。默认「第1面」，拍完切「第2面」考号不变；翻面拍完第2面座位自动 +1（7102），坐满「每场人数」（7130）自动跳下一考场（7201），切回第1面。两张命名「考号_第1面 / 第2面」，下载时一眼配对；填错可改缩略图下的名字。<br>
-    <b>拍照后：</b>点底部缩略图下载原图到手机，再用阅卷系统上传（本助手不连阅卷系统、不上传任何数据）。
+    <b>拍照后：</b>拍完自动下载原图到手机「下载」文件夹，再用阅卷系统上传（本助手不连阅卷系统、不上传任何数据）。漏下可点缩略图重下。
   </div>
 </div>
 
@@ -127,13 +128,14 @@
   const torchBtn=document.getElementById('torchBtn'), retryLight=document.getElementById('retryLight');
   const msg=document.getElementById('msg'), thumbs=document.getElementById('thumbs');
   const paperSel=document.getElementById('paper'), orientSel=document.getElementById('orient');
-  const sidInp=document.getElementById('sid');
+  const sidInp=document.getElementById('sid'), autoChk=document.getElementById('autoShoot');
   const sideFrontBtn=document.getElementById('sideFront'), sideBackBtn=document.getElementById('sideBack');
   const items={pos:document.getElementById('s-pos'),size:document.getElementById('s-size'),
                light:document.getElementById('s-light'),focus:document.getElementById('s-focus')};
   let stream=null, track=null, timer=null, torchOn=false, photos=[];
   let curSide=1; // 1=正面 2=反面，拍完自动翻面
   let latest={posOk:false,sizeOk:false,lightOk:false,focusOk:false,paperBox:null,reason:''};
+  let autoArmed=true, stableTicks=0, lastShotAt=0; // 自动拍：每张纸只拍一次，拿开后重武装
 
   function setItem(k,level,text){
     const el=items[k]; el.className='item '+level;
@@ -299,10 +301,20 @@
     shutter.disabled=!canShoot;
     shutter.classList.toggle('ready',canShoot);
     shutter.textContent=allOk?'✅ 拍照':(canShoot?'📷 拍照（提示未全达标，仍可拍）':'⛔ '+reason);
-    retryLight.classList.add('hidden');
-    if(!canShoot){msg.textContent=reason;msg.style.color='var(--bad)';}
-    else if(!allOk){msg.textContent=((!posOk)?'位置略偏 / ': '')+(!lightOk?'光线不足 / ': '')+(!focusOk?'画面不稳':'')+'——可直接拍，系统会自动校正';msg.style.color='var(--warn)';}
+    // 识别到纸但未达标（含超边/没居中/光线聚焦差）→ 给兜底强拍按钮
+    retryLight.classList.toggle('hidden',!(b&&!allOk));
+    if(!canShoot){msg.textContent=reason+'（可点下方「未达标仍要拍照」）';msg.style.color='var(--bad)';}
+    else if(!allOk){msg.textContent=((!posOk)?'位置略偏 / ': '')+(!lightOk?'光线不足 / ': '')+(!focusOk?'画面不稳':'')+'——可直接拍；自动拍需全部达标';msg.style.color='var(--warn)';}
+    else if(autoChk.checked){msg.textContent='已对齐，正在自动拍照…';msg.style.color='var(--ok)';}
     else{msg.textContent='全部达标，可以拍照';msg.style.color='var(--ok)';}
+
+    // 自动拍：每张纸只拍一次。纸拿开（没识别到/超边/太小）后复位，才允许拍下一张。
+    if(!canShoot){ autoArmed=true; stableTicks=0; return; }
+    if(autoChk.checked && allOk && autoArmed && Date.now()-lastShotAt>2500){
+      if(++stableTicks>=2){ // 连续2帧（约0.6秒）达标才拍，避免抖动误触发
+        stableTicks=0; autoArmed=false; lastShotAt=Date.now(); shoot();
+      }
+    }else{ stableTicks=0; }
   }
 
   function draw(tb,b,posOk,softOk){
@@ -352,8 +364,8 @@
     const tag=new Date().toISOString().slice(0,19).replace(/[:T]/g,'');
     return (sid||('答题卡_'+tag))+'_第'+curSide+'面';
   }
-  function shoot(){
-    if(shutter.disabled) return;
+  function shoot(force){
+    if(shutter.disabled&&!force) return;
     const c=document.createElement('canvas');
     c.width=video.videoWidth;c.height=video.videoHeight;
     c.getContext('2d').drawImage(video,0,0);
@@ -368,20 +380,23 @@
       rename.value=name;rename.title='可修改文件名（下载名）';
       rename.onclick=e=>e.stopPropagation();
       label.appendChild(rename);
-      img.onclick=()=>{const a=document.createElement('a');a.href=url;
-        a.download=safeName(rename.value)+'.jpg';a.click();};
+      const download=nm=>{const a=document.createElement('a');a.href=url;
+        a.download=safeName(nm)+'.jpg';document.body.appendChild(a);a.click();a.remove();};
+      img.onclick=()=>download(rename.value);
       wrap.appendChild(img);wrap.appendChild(label);
       thumbs.prepend(wrap);
+      // 拍完自动下载（浏览器会弹一次下载确认，这是网页安全限制，无法静默写相册）
+      download(name);
       let tip;
       if(curSide===1){
-        tip='已拍「'+name+'」，点图下载。请翻面拍【第2面】（号码不变，已自动切换）。';
+        tip='已拍「'+name+'」并自动下载。请翻面拍【第2面】（号码不变，已自动切换）。';
         setSide(2);
       }else{
         // 第2面拍完 → 只给座位末段 +1，考场号/前导零不变，切回第1面
         const raw=sidInp.value.trim();
         const nxt=nextSeat(raw);
         if(nxt!==null) sidInp.value=nxt;
-        tip='已拍「'+name+'」，该生两面齐。座位号已自动'+(nxt!==null?'变为 '+nxt:'不变（无数字）')+'，请拍下一位【第1面】。';
+        tip='已拍「'+name+'」并自动下载，该生两面齐。座位号已自动'+(nxt!==null?'变为 '+nxt:'不变（无数字）')+'，请拍下一位【第1面】。';
         setSide(1);
       }
       msg.textContent=tip;
@@ -398,8 +413,8 @@
 
   startBtn.onclick=start;
   torchBtn.onclick=toggleTorch;
-  shutter.onclick=shoot;
-  retryLight.onclick=shoot;
+  shutter.onclick=()=>shoot();
+  retryLight.onclick=()=>shoot(true);
 
   // PWA：捕获安装提示，显示「安装到主屏」按钮
   const installBtn=document.getElementById('installBtn');
@@ -419,7 +434,7 @@
 
 // Service Worker：离线可开
 if('serviceWorker' in navigator){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=3').catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=4').catch(()=>{}));
 }
 </script>
 </body>
