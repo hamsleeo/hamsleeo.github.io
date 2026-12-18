@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="拍照助手">
-<link rel="manifest" href="./manifest.webmanifest?v=5">
-<link rel="icon" href="./icon-192.png?v=5">
-<link rel="apple-touch-icon" href="./icon-192.png?v=5">
+<link rel="manifest" href="./manifest.webmanifest?v=6">
+<link rel="icon" href="./icon-192.png?v=6">
+<link rel="apple-touch-icon" href="./icon-192.png?v=6">
 <style>
   :root{
     --bg:#0e1116; --panel:#171c24; --line:#2a3140; --txt:#e9edf5; --muted:#9aa6bb;
@@ -61,7 +61,7 @@
 <body>
 <div class="wrap">
   <h1>答题卡拍照助手</h1>
-  <div class="sub">纸张放框内即可，默认「对齐自动拍」——达标约0.6秒自动拍照，不用点快门；拍完不逐张下载，最后点「下载全部」一次拿到 ZIP 压缩包。也可关掉开关手动拍。略斜/褶皱/光线只提示不拦截，阅卷系统会自动校正。</div>
+  <div class="sub">纸张放框内，对齐后点「拍照」按钮；拍完不逐张下载，最后点「下载全部」一次拿到 ZIP 压缩包。略斜/褶皱/光线只提示不拦截，阅卷系统会自动校正。</div>
 
   <div class="bar">
     <label>纸张
@@ -79,7 +79,6 @@
     <button id="sideFront" class="side-btn on" title="当前拍正面">第1面</button>
     <button id="sideBack" class="side-btn" title="当前拍反面">第2面</button>
     <button id="torchBtn" title="光线不足时打开手机闪光灯补光">🔦 补光灯</button>
-    <label title="勾选后，纸张对齐达标约0.6秒即自动拍照并下载；每张纸只拍一次，拿开再放上才拍下一张"><input type="checkbox" id="autoShoot" checked style="vertical-align:middle"> 对齐自动拍</label>
     <button id="startBtn">开启摄像头</button>
     <button id="installBtn" class="hidden" title="添加到手机主屏幕，像 App 一样全屏使用">📲 安装到主屏</button>
   </div>
@@ -132,7 +131,7 @@
   const torchBtn=document.getElementById('torchBtn'), retryLight=document.getElementById('retryLight');
   const msg=document.getElementById('msg'), thumbs=document.getElementById('thumbs');
   const paperSel=document.getElementById('paper'), orientSel=document.getElementById('orient');
-  const sidInp=document.getElementById('sid'), autoChk=document.getElementById('autoShoot');
+  const sidInp=document.getElementById('sid');
   const zipBtn=document.getElementById('zipBtn'), clearBtn=document.getElementById('clearBtn');
   const sideFrontBtn=document.getElementById('sideFront'), sideBackBtn=document.getElementById('sideBack');
   const items={pos:document.getElementById('s-pos'),size:document.getElementById('s-size'),
@@ -140,7 +139,6 @@
   let stream=null, track=null, timer=null, torchOn=false, photos=[];
   let curSide=1; // 1=正面 2=反面，拍完自动翻面
   let latest={posOk:false,sizeOk:false,lightOk:false,focusOk:false,paperBox:null,reason:''};
-  let autoArmed=true, stableTicks=0, lastShotAt=0; // 自动拍：每张纸只拍一次，拿开后重武装
 
   function setItem(k,level,text){
     const el=items[k]; el.className='item '+level;
@@ -309,17 +307,8 @@
     // 识别到纸但未达标（含超边/没居中/光线聚焦差）→ 给兜底强拍按钮
     retryLight.classList.toggle('hidden',!(b&&!allOk));
     if(!canShoot){msg.textContent=reason+'（可点下方「未达标仍要拍照」）';msg.style.color='var(--bad)';}
-    else if(!allOk){msg.textContent=((!posOk)?'位置略偏 / ': '')+(!lightOk?'光线不足 / ': '')+(!focusOk?'画面不稳':'')+'——可直接拍；自动拍需全部达标';msg.style.color='var(--warn)';}
-    else if(autoChk.checked){msg.textContent='已对齐，正在自动拍照…';msg.style.color='var(--ok)';}
-    else{msg.textContent='全部达标，可以拍照';msg.style.color='var(--ok)';}
-
-    // 自动拍：每张纸只拍一次。纸拿开（没识别到/超边/太小）后复位，才允许拍下一张。
-    if(!canShoot){ autoArmed=true; stableTicks=0; return; }
-    if(autoChk.checked && allOk && autoArmed && Date.now()-lastShotAt>2500){
-      if(++stableTicks>=2){ // 连续2帧（约0.6秒）达标才拍，避免抖动误触发
-        stableTicks=0; autoArmed=false; lastShotAt=Date.now(); shoot();
-      }
-    }else{ stableTicks=0; }
+    else if(!allOk){msg.textContent=((!posOk)?'位置略偏 / ': '')+(!lightOk?'光线不足 / ': '')+(!focusOk?'画面不稳':'')+'——可直接点拍照，系统会自动校正';msg.style.color='var(--warn)';}
+    else{msg.textContent='全部达标，点「拍照」按钮';msg.style.color='var(--ok)';}
   }
 
   function draw(tb,b,posOk,softOk){
@@ -505,7 +494,7 @@
 
 // Service Worker：离线可开
 if('serviceWorker' in navigator){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=5').catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=6').catch(()=>{}));
 }
 </script>
 </body>
