@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="拍照助手">
-<link rel="manifest" href="./manifest.webmanifest?v=2">
-<link rel="icon" href="./icon-192.png?v=2">
-<link rel="apple-touch-icon" href="./icon-192.png?v=2">
+<link rel="manifest" href="./manifest.webmanifest?v=3">
+<link rel="icon" href="./icon-192.png?v=3">
+<link rel="apple-touch-icon" href="./icon-192.png?v=3">
 <style>
   :root{
     --bg:#0e1116; --panel:#171c24; --line:#2a3140; --txt:#e9edf5; --muted:#9aa6bb;
@@ -61,7 +61,7 @@
 <body>
 <div class="wrap">
   <h1>答题卡拍照助手</h1>
-  <div class="sub">框对准、光线足、图像清、纸张不超界 —— 全部达标快门才变绿。专为一固定格式答题卡拍照设计。</div>
+  <div class="sub">纸张放框内、别超边即可拍。略斜、褶皱、光线问题只提示不拦截 —— 阅卷系统会自动校正。专为一固定格式答题卡拍照设计。</div>
 
   <div class="bar">
     <label>纸张
@@ -95,7 +95,7 @@
   </div>
 
   <div class="status">
-    <div class="item" id="s-pos"><span class="dot"></span><div>四角坐标<small>纸张对准取景框</small></div></div>
+    <div class="item" id="s-pos"><span class="dot"></span><div>四角坐标<small>纸张在框内、别超边（略斜可拍）</small></div></div>
     <div class="item" id="s-size"><span class="dot"></span><div>纸张大小<small>不超出、不太小</small></div></div>
     <div class="item" id="s-light"><span class="dot"></span><div>光线明暗<small>太暗 / 过曝提示</small></div></div>
     <div class="item" id="s-focus"><span class="dot"></span><div>聚焦清晰<small>画面抖动 / 失焦提示</small></div></div>
@@ -276,30 +276,32 @@
       const ratio=bArea/tArea;
       const cxB=b.x+b.w/2, cyB=b.y+b.h/2, cxT=(tb.x+tb.w/2)/W, cyT=(tb.y+tb.h/2)/H;
       const off=Math.hypot(cxB-cxT,cyB-cyT);
-      // 宽高比接近 √2
+      // 宽高比仅作提示，不再阻断拍照：纸张褶皱/阴影/斜拍会让投影估框的比例失真，
+      // 后端 paper_warp 会做透视配准，前端没必要卡这一道。
       const ar=b.w/b.h, want=orientSel.value==='portrait'?1/Math.SQRT2:Math.SQRT2;
-      const arOk=Math.abs(ar-want)/want<0.16;
+      const arWarn=Math.abs(ar-want)/want>=0.30;
       sizeOk=!touchEdge && ratio>0.55 && ratio<1.75;
-      posOk=sizeOk && arOk && off<0.10;
+      posOk=sizeOk && off<0.16;
       if(touchEdge) reason='纸张超出画面，四角要拍全';
       else if(ratio<=0.55) reason='纸张太小，手机靠近一点';
       else if(ratio>=1.75) reason='纸张太大，手机拿远一点';
-      else if(!arOk) reason='纸张方向不对/'+(paperSel.value)+'选错，请对齐框';
-      else if(off>=0.10) reason='纸张没居中，移到框内';
+      else if(off>=0.16) reason='纸张没居中，移到框内';
+      else if(arWarn) reason='纸张略斜/有褶皱，可直接拍（系统会自动校正）';
       else reason='四角已对准';
       setItem('size',sizeOk?'ok':'bad',sizeOk?('纸张占画面 '+Math.round(ratio*100)+'%'):reason);
-      setItem('pos',posOk?'ok':'bad',posOk?'四角坐标正确':reason);
+      setItem('pos',posOk?(arWarn?'warn':'ok'):'bad',posOk?(arWarn?'略斜，可直接拍':'四角坐标正确'):reason);
     }
     latest={posOk,sizeOk,lightOk,focusOk,box:b,reason};
     draw(tb,b,posOk,lightOk&&focusOk);
-    const hardOk=posOk&&sizeOk;
-    const allOk=hardOk&&lightOk&&focusOk;
-    shutter.disabled=!hardOk;
-    shutter.classList.toggle('ready',hardOk);
-    shutter.textContent=allOk?'✅ 拍照':'⛔ '+reason;
-    retryLight.classList.toggle('hidden',!(hardOk&&!allOk));
-    if(!hardOk){msg.textContent=reason;msg.style.color='var(--bad)';}
-    else if(!allOk){msg.textContent=(!lightOk?'光线不足 / ': '')+(!focusOk?'画面不稳':'')+'——可点下方仍要拍照';msg.style.color='var(--warn)';}
+    // 只要识别到纸且大小合适就允许拍；光线/聚焦/角度只作提示，不阻断
+    const canShoot=sizeOk;
+    const allOk=canShoot&&posOk&&lightOk&&focusOk;
+    shutter.disabled=!canShoot;
+    shutter.classList.toggle('ready',canShoot);
+    shutter.textContent=allOk?'✅ 拍照':(canShoot?'📷 拍照（提示未全达标，仍可拍）':'⛔ '+reason);
+    retryLight.classList.add('hidden');
+    if(!canShoot){msg.textContent=reason;msg.style.color='var(--bad)';}
+    else if(!allOk){msg.textContent=((!posOk)?'位置略偏 / ': '')+(!lightOk?'光线不足 / ': '')+(!focusOk?'画面不稳':'')+'——可直接拍，系统会自动校正';msg.style.color='var(--warn)';}
     else{msg.textContent='全部达标，可以拍照';msg.style.color='var(--ok)';}
   }
 
@@ -417,7 +419,7 @@
 
 // Service Worker：离线可开
 if('serviceWorker' in navigator){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=2').catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=3').catch(()=>{}));
 }
 </script>
 </body>
