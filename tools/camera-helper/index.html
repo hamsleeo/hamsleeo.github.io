@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="拍照助手">
-<link rel="manifest" href="./manifest.webmanifest?v=10">
-<link rel="icon" href="./icon-192.png?v=10">
-<link rel="apple-touch-icon" href="./icon-192.png?v=10">
+<link rel="manifest" href="./manifest.webmanifest?v=11">
+<link rel="icon" href="./icon-192.png?v=11">
+<link rel="apple-touch-icon" href="./icon-192.png?v=11">
 <style>
   :root{
     --bg:#0e1116; --panel:#171c24; --line:#2a3140; --txt:#e9edf5; --muted:#9aa6bb;
@@ -85,8 +85,8 @@
     </label>
     <label>方向
       <select id="orient">
-        <option value="portrait" selected>竖拍</option>
-        <option value="landscape">横拍</option>
+        <option value="portrait">竖拍</option>
+        <option value="landscape" selected>横拍</option>
       </select>
     </label>
     <button id="sideFront" class="side-btn on" title="当前拍正面">第1面</button>
@@ -157,6 +157,9 @@
   const torchBtn=document.getElementById('torchBtn'), retryLight=document.getElementById('retryLight');
   const msg=document.getElementById('msg'), thumbs=document.getElementById('thumbs');
   const paperSel=document.getElementById('paper'), orientSel=document.getElementById('orient');
+  // A3答题卡是横版、A4(英语/化学)是竖版：选纸张时自动摆正取景框方向，避免横卡套进竖框
+  function syncOrient(){ orientSel.value = paperSel.value==='A3' ? 'landscape' : 'portrait'; }
+  paperSel.addEventListener('change', syncOrient); syncOrient();
   const sidInp=document.getElementById('sid');
   const zipBtn=document.getElementById('zipBtn'), clearBtn=document.getElementById('clearBtn');
   const sideFrontBtn=document.getElementById('sideFront'), sideBackBtn=document.getElementById('sideBack');
@@ -595,7 +598,7 @@
 
 // Service Worker：离线可开
 if('serviceWorker' in navigator){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=10').catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=11').catch(()=>{}));
 }
 </script>
 </body>
