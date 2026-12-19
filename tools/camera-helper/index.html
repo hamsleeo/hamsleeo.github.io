@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="拍照助手">
-<link rel="manifest" href="./manifest.webmanifest?v=8">
-<link rel="icon" href="./icon-192.png?v=8">
-<link rel="apple-touch-icon" href="./icon-192.png?v=8">
+<link rel="manifest" href="./manifest.webmanifest?v=9">
+<link rel="icon" href="./icon-192.png?v=9">
+<link rel="apple-touch-icon" href="./icon-192.png?v=9">
 <style>
   :root{
     --bg:#0e1116; --panel:#171c24; --line:#2a3140; --txt:#e9edf5; --muted:#9aa6bb;
@@ -141,8 +141,8 @@
   </div>
 
   <div class="tip">
-    <b>拍照要点（关系到能否识别）：</b>①整张 A3 卡<b style="color:var(--bad)">铺满</b>取景框、四边尽量贴框，别只拍中间一块；②<b style="color:var(--bad)">文字朝正向</b>（题号在左上、字能正着读），别倒置或横躺；③桌面上别放别的纸，尽量用纯色/浅色桌面、少拍深色背景。
-    这三样系统<b>无法自动补救</b>——取景框只提示四角位置和大小，不管方向和背景。拍反了用缩略图的「⟳ 旋转90°」转正。光线不足点「补光灯」；纸张超出/太小/没对准，取景框会<b style="color:var(--bad)">红色闪烁</b>拦下。<br>
+    <b>拍照要点（关系到能否识别，记住 3 句话）：</b>①<b style="color:var(--bad)">正向</b>——让卡面文字正对自己能读、<b>第 1 题题号在左上角</b>；系统就靠这个判正向，跟手机横拍竖拍无关，拍完<b>不用点旋转</b>。②<b style="color:var(--bad)">铺满加浅底</b>——整张卡四边贴住取景框、别只拍中间一块，放浅色纯色桌面、别用深色桌、桌上别放别的纸。③<b style="color:var(--bad)">正反分开拍</b>——第 1 面、第 2 面各拍各的，每面都按上面两句摆。
+    光线暗、深色桌、纸没铺满都会让识别失灵，取景框只管提示四角位置和大小，所以拍前按上面三句看清。拍反了用缩略图的「⟳ 旋转90°」转正；光线不足点「补光灯」；纸张超出/太小/没对准，取景框会<b style="color:var(--bad)">红色闪烁</b>拦下。<br>
     <b>安装：</b>手机浏览器打开本页面 → 菜单选「添加到主屏幕」，即可像 App 一样全屏使用、离线可开。需 HTTPS 打开一次完成安装。
     <b>按考号连拍：</b>考号=考场段+座位（末两位），如七年级1考场01座填 7101。默认「第1面」，拍完切「第2面」考号不变；翻面拍完第2面座位自动 +1（7102），坐满「每场人数」（7130）自动跳下一考场（7201），切回第1面。两张命名「考号_第1面 / 第2面」，下载时一眼配对；填错可改缩略图下的名字。<br>
     <b>拍照后：</b>照片先存在本页（不上传任何数据）。点缩略图看大图、检查有没有拍错：满意就点「存到相册」，手机会弹出系统分享面板，选「保存到相册 / 图库」即可；不满意点「删除重拍」。要传阅卷系统时点「下载全部」得 ZIP，解压后上传。微信里打开不支持存相册，请用系统浏览器（Chrome / Edge）打开本页。
@@ -584,7 +584,7 @@
 
 // Service Worker：离线可开
 if('serviceWorker' in navigator){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=8').catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=9').catch(()=>{}));
 }
 </script>
 </body>
