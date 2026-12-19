@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="拍照助手">
-<link rel="manifest" href="./manifest.webmanifest?v=9">
-<link rel="icon" href="./icon-192.png?v=9">
-<link rel="apple-touch-icon" href="./icon-192.png?v=9">
+<link rel="manifest" href="./manifest.webmanifest?v=10">
+<link rel="icon" href="./icon-192.png?v=10">
+<link rel="apple-touch-icon" href="./icon-192.png?v=10">
 <style>
   :root{
     --bg:#0e1116; --panel:#171c24; --line:#2a3140; --txt:#e9edf5; --muted:#9aa6bb;
@@ -141,7 +141,7 @@
   </div>
 
   <div class="tip">
-    <b>拍照要点（关系到能否识别，记住 3 句话）：</b>①<b style="color:var(--bad)">正向</b>——让卡面文字正对自己能读、<b>第 1 题题号在左上角</b>；系统就靠这个判正向，跟手机横拍竖拍无关，拍完<b>不用点旋转</b>。②<b style="color:var(--bad)">铺满加浅底</b>——整张卡四边贴住取景框、别只拍中间一块，放浅色纯色桌面、别用深色桌、桌上别放别的纸。③<b style="color:var(--bad)">正反分开拍</b>——第 1 面、第 2 面各拍各的，每面都按上面两句摆。
+    <b>拍照要点（关系到能否识别，记住 3 句话）：</b>①<b style="color:var(--bad)">正向</b>——A3 取景框顶部有<b style="color:var(--bad)">「▲ 上」</b>标记，让卡面<b>第 1 题那侧朝「上」</b>、文字正对自己能读；手机转 180° 标记就朝下，一眼能看出摆反。系统就靠这个判正向，拍完<b>不用点旋转</b>。②<b style="color:var(--bad)">铺满加浅底</b>——整张卡四边贴住取景框、别只拍中间一块，放浅色纯色桌面、别用深色桌、桌上别放别的纸。③<b style="color:var(--bad)">正反分开拍</b>——第 1 面、第 2 面各拍各的，每面都按上面两句摆。
     光线暗、深色桌、纸没铺满都会让识别失灵，取景框只管提示四角位置和大小，所以拍前按上面三句看清。拍反了用缩略图的「⟳ 旋转90°」转正；光线不足点「补光灯」；纸张超出/太小/没对准，取景框会<b style="color:var(--bad)">红色闪烁</b>拦下。<br>
     <b>安装：</b>手机浏览器打开本页面 → 菜单选「添加到主屏幕」，即可像 App 一样全屏使用、离线可开。需 HTTPS 打开一次完成安装。
     <b>按考号连拍：</b>考号=考场段+座位（末两位），如七年级1考场01座填 7101。默认「第1面」，拍完切「第2面」考号不变；翻面拍完第2面座位自动 +1（7102），坐满「每场人数」（7130）自动跳下一考场（7201），切回第1面。两张命名「考号_第1面 / 第2面」，下载时一眼配对；填错可改缩略图下的名字。<br>
@@ -359,6 +359,17 @@
     if(b){
       ctx.strokeStyle='rgba(255,176,32,.85)';ctx.lineWidth=Math.max(2,W*0.0025);
       ctx.strokeRect(b.x*W,b.y*H,b.w*W,b.h*H);
+    }
+    // A3 答题卡：取景框顶部画"▲ 上"方向锚点。让纸的第1题那侧朝它摆；
+    // 手机或纸翻转180°时，标记与纸的对应一眼可见不对。只画在 overlay，不进照片。
+    if(paperSel.value==='A3'){
+      const cx=tb.x+tb.w/2, fs=Math.max(16,Math.round(W*0.026));
+      ctx.font='bold '+fs+'px system-ui,sans-serif';
+      ctx.textAlign='center'; ctx.textBaseline='bottom';
+      const label='▲ 上', ty=tb.y-Math.max(4,fs*0.15);
+      ctx.lineWidth=Math.max(3,W*0.005);
+      ctx.strokeStyle='rgba(0,0,0,.8)'; ctx.strokeText(label,cx,ty);
+      ctx.fillStyle='#ffd23f'; ctx.fillText(label,cx,ty);
     }
     ctx.restore();
     overlay.classList.toggle('frame-bad',!posOk);
@@ -584,7 +595,7 @@
 
 // Service Worker：离线可开
 if('serviceWorker' in navigator){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=9').catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=10').catch(()=>{}));
 }
 </script>
 </body>
