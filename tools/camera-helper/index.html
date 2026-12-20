@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="拍照助手">
-<link rel="manifest" href="./manifest.webmanifest?v=23">
-<link rel="icon" href="./icon-192.png?v=23">
-<link rel="apple-touch-icon" href="./icon-192.png?v=23">
+<link rel="manifest" href="./manifest.webmanifest?v=24">
+<link rel="icon" href="./icon-192.png?v=24">
+<link rel="apple-touch-icon" href="./icon-192.png?v=24">
 <style>
   :root{
     --bg:#0e1116; --panel:#171c24; --line:#2a3140; --txt:#e9edf5; --muted:#9aa6bb;
@@ -74,7 +74,7 @@
 <body>
 <div class="wrap">
   <h1>答题卡拍照助手</h1>
-  <div class="sub">把整张 A3 卡铺满取景框、四角对框后点「拍照」即可——软件用手机最高清晰度拍摄，并自动裁掉四周桌面/地板、自动转正，不用手工放大或裁剪。拍完点缩略图看大图检查，满意点「存到相册」；要传阅卷系统点「下载全部」拿 ZIP。光线只提示不拦截；尽量让纸填满取景框，纸越大识别越准。</div>
+  <div class="sub">把整张卡铺满取景框、四角对框后点「拍照」即可——软件用 2.5K 清晰度拍摄（取景流畅好对焦），自动裁掉四周桌面/地板、A3 自动转正，不用手工放大。取景框会贴合纸张真实比例（双页摊开更扁也能正着拍对齐）。拍完点缩略图看大图检查，若略有倾斜点「⟳ 旋转90°」微调；满意点「存到相册」，要传阅卷系统点「下载全部」拿 ZIP。光线只提示不拦截；尽量让纸填满取景框，纸越大识别越准。</div>
 
   <div class="bar">
     <label>纸张
@@ -183,9 +183,9 @@
     try{
       if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)
         throw new Error('当前环境不支持摄像头调用（需 HTTPS 或 localhost）');
-      // 尽量用设备最高分辨率：纸的有效像素越多越容易识别，等于软件自动"放大焦距"，老师无需手工拉近/放大
+      // 2.5K/16:9：比旧1920清晰、比4K流畅，取景与自动对焦不卡；配自动裁边已足够识别
       stream=await navigator.mediaDevices.getUserMedia({
-        video:{facingMode:'environment',width:{ideal:4096},height:{ideal:3072}},audio:false});
+        video:{facingMode:'environment',width:{ideal:2560},height:{ideal:1440}},audio:false});
       video.srcObject=stream; await video.play();
       track=stream.getVideoTracks()[0];
       try{
@@ -223,8 +223,16 @@
 
   // 目标取景框（overlay 内在坐标，归一化），√2 比例
   function targetBox(){
-    const W=overlay.width,H=overlay.height, portrait=!cardHoriz; // 按卡实际摆放:横放=横框,竖放=竖框
-    let w,h;
+    const W=overlay.width,H=overlay.height;
+    // 已识别到纸：取景框贴合纸的真实比例（双页摊开约2.8:1，比A4/A3扁），不再强求√2，正着拍即可对齐
+    const b=latest&&latest.box;
+    if(b){
+      const pad=1.05;
+      let w=Math.min(W*0.96,b.w*W*pad), h=Math.min(H*0.96,b.h*H*pad);
+      return {x:(W-w)/2,y:(H-h)/2,w:w,h:h};
+    }
+    // 未识别到纸时用固定√2框引导
+    const portrait=!cardHoriz; let w,h;
     if(portrait){ h=H*0.86; w=h/Math.SQRT2; if(w>W*0.9){w=W*0.9;h=w*Math.SQRT2;} }
     else{ w=W*0.86; h=w/Math.SQRT2; if(h>H*0.9){h=H*0.9;w=h*Math.SQRT2;} }
     return {x:(W-w)/2,y:(H-h)/2,w:w,h:h};
@@ -419,7 +427,7 @@
   function shoot(force){
     if(shutter.disabled&&!force) return;
     const vw=video.videoWidth,vh=video.videoHeight;
-    // 自动裁边：按识别到的纸张框去掉四周地板/桌面；纸边留 2% 白边，防止投影估框偏小切到纸边内容
+    // 自动裁边：按识别到的纸张框去掉四周地板/桌面；留白随纸张占比自适应，防止投影估框偏小切到纸边内容
     let sx=0,sy=0,sw=vw,sh=vh;
     const cropBox=(autoCropChk.checked && latest && (latest.box||latest.paperBox));
     if(cropBox){
@@ -433,10 +441,10 @@
       const ey=Math.min(vh,Math.ceil((b.y+b.h+m)*vh));
       if(ex-sx>20 && ey-sy>20){ sw=ex-sx; sh=ey-sy; }
     }
+    // A3 逆时针90°转正（沿用既有逻辑）；小角度倾斜不自动纠偏——摊开双页有中缝阴影，
+    // 自动检测会把中缝当边、越转越斜，改为提示老师用缩略图的「⟳ 旋转90°」微调。
     const c=document.createElement('canvas');
     if(paperSel.value==='A3'){
-      // 右手横握、摄像头在左侧时,A3卡横躺在竖画面里(标题朝画面右),
-      // 拍照即逆时针90°转正:缩略图/预览/下载/ZIP 一步到位全是正的,无需手动旋转
       c.width=sh;c.height=sw;
       const cx=c.getContext('2d');
       cx.translate(sh/2,sw/2);cx.rotate(-Math.PI/2);
@@ -620,7 +628,7 @@
 
 // Service Worker：离线可开
 if('serviceWorker' in navigator){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=23').catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=24').catch(()=>{}));
 }
 </script>
 </body>

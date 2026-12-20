@@ -1,11 +1,11 @@
 // 答题卡拍照助手 - 离线缓存
-const CACHE = 'camhelper-v23';
+const CACHE = 'camhelper-v24';
 const ASSETS = [
   './',
   './index.html',
-  './manifest.webmanifest?v=23',
-  './icon-192.png?v=23',
-  './icon-512.png?v=23'
+  './manifest.webmanifest?v=24',
+  './icon-192.png?v=24',
+  './icon-512.png?v=24'
 ];
 
 self.addEventListener('install', e => {
