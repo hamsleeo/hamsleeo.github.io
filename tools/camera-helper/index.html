@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="拍照助手">
-<link rel="manifest" href="./manifest.webmanifest?v=21">
-<link rel="icon" href="./icon-192.png?v=21">
-<link rel="apple-touch-icon" href="./icon-192.png?v=21">
+<link rel="manifest" href="./manifest.webmanifest?v=22">
+<link rel="icon" href="./icon-192.png?v=22">
+<link rel="apple-touch-icon" href="./icon-192.png?v=22">
 <style>
   :root{
     --bg:#0e1116; --panel:#171c24; --line:#2a3140; --txt:#e9edf5; --muted:#9aa6bb;
@@ -92,6 +92,9 @@
     <button id="sideFront" class="side-btn on" title="当前拍正面">第1面</button>
     <button id="sideBack" class="side-btn" title="当前拍反面">第2面</button>
     <button id="torchBtn" title="光线不足时打开手机闪光灯补光">🔦 补光灯</button>
+    <label style="display:flex;align-items:center;gap:5px;font-size:13px;color:var(--muted);cursor:pointer" title="自动裁掉纸张四周的桌面/地板，只留试卷（推荐；万一识别偏了可关掉重拍）">
+      <input type="checkbox" id="autoCrop" checked style="width:auto;padding:0"> 自动裁掉桌面背景
+    </label>
     <button id="startBtn">开启摄像头</button>
     <button id="installBtn" class="hidden" title="添加到手机主屏幕，像 App 一样全屏使用">📲 安装到主屏</button>
   </div>
@@ -156,7 +159,8 @@
   const startBtn=document.getElementById('startBtn'), shutter=document.getElementById('shutter');
   const torchBtn=document.getElementById('torchBtn'), retryLight=document.getElementById('retryLight');
   const msg=document.getElementById('msg'), thumbs=document.getElementById('thumbs');
-  const paperSel=document.getElementById('paper'), orientSel=document.getElementById('orient');
+  const paperSel=document.getElementById('paper'), orientSel=document.getElementById('orient'),
+        autoCropChk=document.getElementById('autoCrop');
   // A3答题卡是横版、A4(英语/化学)是竖版：选纸张时自动摆正取景框方向，避免横卡套进竖框
   function syncOrient(){ orientSel.value = paperSel.value==='A3' ? 'landscape' : 'portrait'; }
   paperSel.addEventListener('change', syncOrient); syncOrient();
@@ -413,17 +417,29 @@
   }
   function shoot(force){
     if(shutter.disabled&&!force) return;
-    const c=document.createElement('canvas');
     const vw=video.videoWidth,vh=video.videoHeight;
+    // 自动裁边：按识别到的纸张框去掉四周地板/桌面；纸边留 2% 白边，防止投影估框偏小切到纸边内容
+    let sx=0,sy=0,sw=vw,sh=vh;
+    const cropBox=(autoCropChk.checked && latest && (latest.box||latest.paperBox));
+    if(cropBox){
+      const b=cropBox, m=0.02;
+      sx=Math.max(0,Math.floor((b.x-m)*vw));
+      sy=Math.max(0,Math.floor((b.y-m)*vh));
+      const ex=Math.min(vw,Math.ceil((b.x+b.w+m)*vw));
+      const ey=Math.min(vh,Math.ceil((b.y+b.h+m)*vh));
+      if(ex-sx>20 && ey-sy>20){ sw=ex-sx; sh=ey-sy; }
+    }
+    const c=document.createElement('canvas');
     if(paperSel.value==='A3'){
       // 右手横握、摄像头在左侧时,A3卡横躺在竖画面里(标题朝画面右),
       // 拍照即逆时针90°转正:缩略图/预览/下载/ZIP 一步到位全是正的,无需手动旋转
-      c.width=vh;c.height=vw;
+      c.width=sh;c.height=sw;
       const cx=c.getContext('2d');
-      cx.translate(vh/2,vw/2);cx.rotate(-Math.PI/2);cx.drawImage(video,-vw/2,-vh/2);
+      cx.translate(sh/2,sw/2);cx.rotate(-Math.PI/2);
+      cx.drawImage(video,sx,sy,sw,sh,-sw/2,-sh/2,sw,sh);
     }else{
-      c.width=vw;c.height=vh;
-      c.getContext('2d').drawImage(video,0,0);
+      c.width=sw;c.height=sh;
+      c.getContext('2d').drawImage(video,sx,sy,sw,sh,0,0,sw,sh);
     }
     c.toBlob(blob=>{
       const url=URL.createObjectURL(blob);
@@ -600,7 +616,7 @@
 
 // Service Worker：离线可开
 if('serviceWorker' in navigator){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=21').catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=22').catch(()=>{}));
 }
 </script>
 </body>
